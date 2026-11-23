@@ -1,0 +1,24 @@
+[build-system]
+requires = ["scikit-build-core>=0.8", "pybind11>=2.12"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "tensorlite"
+version = "0.0.1"
+description = "A small deep-learning framework built from scratch: C++ tensor core with autograd and Python bindings."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Christopher Chabris" }]
+license = { text = "MIT" }
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+compare = ["torch"]
+
+[tool.scikit-build]
+wheel.packages = ["python/tensorlite"]
+cmake.build-type = "Release"
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]

@@ -1,0 +1,57 @@
+# Milestones
+
+Each milestone ends when its **acceptance criteria** pass in CI. Learn the concepts first;
+the resources are the ones from the roadmap.
+
+## 0. Build pipeline ✅
+C++ static library → pybind11 module → Python package; pytest and GoogleTest; GitHub Actions.
+- [x] `pip install -e .` builds the core
+- [x] Python and C++ tests pass in CI
+
+## 1. Warm-up: scalar autograd (pure Python)
+**Learn:** chain rule, computation graphs, topological sort.
+**Resource:** Karpathy, "The spelled-out intro to neural networks and backpropagation" (micrograd).
+- [ ] `examples/micrograd_scalar.py`: a `Value` class with +, *, tanh/relu, `backward()`
+- [ ] Train a tiny MLP on a toy dataset; loss goes down
+- [ ] Gradients match PyTorch on 3 small expressions
+
+## 2. Tensor core: views and broadcasting
+**Learn:** strides, views vs copies, broadcasting rules.
+**Resources:** Edward Yang, "PyTorch internals"; NumPy docs on broadcasting and strides.
+- [ ] `reshape` (view when contiguous), `transpose`/`permute` (view by swapping strides), `contiguous()`
+- [ ] `to_vector()` walks strides (works on non-contiguous views)
+- [ ] Element-wise `add, sub, mul, div, neg, exp, log, relu` with broadcasting
+- [ ] Python operators (`+ - * /`) bound; results match NumPy on randomized shapes (incl. broadcasting)
+
+## 3. Reductions and matmul
+**Learn:** reduction over an axis, keepdim; matrix multiply loop structure.
+- [ ] `sum`, `mean`, `max` over all elements or one axis (`keepdim`)
+- [ ] Naive `matmul` for 2-D (and batched 3-D) tensors
+- [ ] All match NumPy to 1e-5 on random inputs
+
+## 4. Autograd
+**Learn:** reverse-mode autodiff on tensors; gradient of broadcasting (sum over broadcast dims).
+- [ ] Each op records a node with its inputs and a backward function
+- [ ] `backward()` does reverse topological order and accumulates `.grad`
+- [ ] Finite-difference gradient check for every op
+- [ ] Gradients match PyTorch to ~1e-5 on random graphs
+
+## 5. Training
+- [ ] `nn.Linear`, `nn.ReLU`, `nn.Sequential`, softmax cross-entropy (numerically stable)
+- [ ] `optim.SGD`, `optim.Adam`, `zero_grad()`
+- [ ] `examples/train_mnist.py` reaches ~98% test accuracy (record time and hardware)
+
+## 6. Performance
+**Learn:** caches, loop order, tiling, OpenMP, SIMD.
+**Resource:** Simon Boehm, "Fast multi-threaded matrix multiplication on CPU".
+- [ ] `benchmarks/bench_matmul.py` measures GFLOPS for sizes 128-2048
+- [ ] Versions: naive → loop reorder (i-k-j) → tiled → OpenMP → SIMD
+- [ ] Chart of GFLOPS per version vs NumPy, committed to benchmarks/
+
+## 7. Write-up
+- [ ] docs/DESIGN.md covers storage/views, broadcasting, autograd, performance choices
+- [ ] README results section with real numbers and charts
+- [ ] Resume bullet drafted from the real numbers
+
+## Stretch
+CUDA backend · conv2d · a tiny transformer trained on text

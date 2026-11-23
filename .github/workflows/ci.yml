@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build and install the package
+        run: pip install ".[test]"
+      - name: Python tests
+        run: pytest -q
+      - name: C++ tests
+        run: |
+          cmake -S . -B build -DTENSORLITE_BUILD_TESTS=ON
+          cmake --build build -j 2
+          ctest --test-dir build --output-on-failure
