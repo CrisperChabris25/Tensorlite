@@ -1,27 +1,26 @@
+// Milestone 0 (rebuilt): the minimal Tensor — shape, data, size(), zero-initialised.
 #include <gtest/gtest.h>
 
-#include <stdexcept>
+#include <cstdint>
+#include <vector>
 
 #include "tensorlite/tensor.h"
 
-using tensorlite::Shape;
 using tensorlite::Tensor;
 
-TEST(Strides, RowMajor) {
-  EXPECT_EQ(tensorlite::contiguous_strides({2, 3, 4}), (Shape{12, 4, 1}));
-  EXPECT_EQ(tensorlite::contiguous_strides({5}), (Shape{1}));
-  EXPECT_TRUE(tensorlite::contiguous_strides({}).empty());
+TEST(Tensor, StoresShape) {
+  Tensor t({2, 3});
+  EXPECT_EQ(t.shape, (std::vector<std::int64_t>{2, 3}));
 }
 
-TEST(Tensor, ConstructAndIndex) {
-  Tensor t({1, 2, 3, 4, 5, 6}, {2, 3});
-  EXPECT_EQ(t.numel(), 6);
-  EXPECT_FLOAT_EQ(t.at({1, 2}), 6.0f);
-  t.set({0, 1}, -1.0f);
-  EXPECT_FLOAT_EQ(t.at({0, 1}), -1.0f);
+TEST(Tensor, SizeIsProductOfShape) {
+  EXPECT_EQ(Tensor({2, 3}).size(), 6);
+  EXPECT_EQ(Tensor({2, 3, 4}).size(), 24);
+  EXPECT_EQ(Tensor({5}).size(), 5);
 }
 
-TEST(Tensor, Errors) {
-  EXPECT_THROW(Tensor({1, 2, 3}, {2, 2}), std::invalid_argument);
-  EXPECT_THROW(tensorlite::zeros({2, 2}).at({2, 0}), std::out_of_range);
+TEST(Tensor, NewTensorIsAllZeros) {
+  Tensor t({2, 3});
+  ASSERT_EQ(t.data.size(), 6u);  // data has one float per element...
+  for (float v : t.data) EXPECT_EQ(v, 0.0f);  // ...and every one is 0
 }
