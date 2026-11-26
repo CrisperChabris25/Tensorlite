@@ -9,3 +9,8 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 data/
+# iCloud-excluded copies (Documents is synced; *.nosync is skipped by iCloud) + their symlinks
+*.nosync
+.venv
+build
+*-icloud-stale/

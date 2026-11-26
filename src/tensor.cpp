@@ -1,1 +1,72 @@
 #include "tensorlite/tensor.h"
+
+#include <algorithm>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+using namespace std;
+
+namespace tensorlite {
+
+namespace {
+
+// Product of the dimensions; rejects negative sizes.
+int64_t product(const vector<int64_t>& dims) {
+  int64_t n = 1;
+  for (int64_t d : dims) {
+    if (d < 0) throw invalid_argument("negative dimension in shape");
+    n *= d;
+  }
+  return n;
+}
+
+// Row-major strides, built right to left: the last stride is 1 and each earlier one is
+// the next stride times the next dim. {2,3,4} -> {12,4,1}.
+//
+// k counts down from n to 1 and we touch index k-1, so k never has to reach -1: an
+// unsigned `k >= 0` test would always be true and the loop would never end.
+//
+// A 0 dim is multiplied in as 1 (PyTorch's convention: {3,0,2} -> {2,2,1}). An empty
+// tensor has no valid index, so any strides are "correct", but this keeps every stride
+// nonzero: stride 0 will mean "broadcast this dim" from Milestone 2.
+vector<size_t> row_major_strides(const vector<int64_t>& dims) {
+  vector<size_t> strides(dims.size());
+  size_t running = 1;  // product of all dims to the right of the current one
+  for (size_t k = dims.size(); k > 0; --k) {
+    strides[k - 1] = running;
+    running *= static_cast<size_t>(max<int64_t>(dims[k - 1], 1));
+  }
+  return strides;
+}
+
+}  // namespace
+
+Tensor::Tensor(vector<int64_t> dims)
+    : shape(std::move(dims)),  // std:: on purpose: clang warns on bare move() (see notes)
+      strides(row_major_strides(shape)),
+      data(static_cast<size_t>(product(shape)), 0.0f) {}
+
+int64_t Tensor::size() const { return product(shape); }
+
+size_t Tensor::offset(const vector<size_t>& idx) const {
+  if (idx.size() != shape.size()) {
+    throw out_of_range("expected " + to_string(shape.size()) + " indices, got " +
+                       to_string(idx.size()));
+  }
+  size_t pos = 0;
+  for (size_t k = 0; k < idx.size(); ++k) {
+    if (idx[k] >= static_cast<size_t>(shape[k])) {
+      throw out_of_range("index " + to_string(idx[k]) + " out of range for dim " +
+                         to_string(k) + " of size " + to_string(shape[k]));
+    }
+    pos += idx[k] * strides[k];
+  }
+  return pos;
+}
+
+float& Tensor::at(const vector<size_t>& idx) { return data[offset(idx)]; }
+
+const float& Tensor::at(const vector<size_t>& idx) const { return data[offset(idx)]; }
+
+}  // namespace tensorlite

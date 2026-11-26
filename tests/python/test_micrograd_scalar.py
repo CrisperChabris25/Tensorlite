@@ -16,6 +16,8 @@ import pytest
 torch = pytest.importorskip("torch")
 
 _PATH = Path(__file__).resolve().parents[2] / "examples" / "micrograd_scalar.py"
+if not _PATH.exists():
+    pytest.skip("Milestone 1: examples/micrograd_scalar.py not written yet", allow_module_level=True)
 _spec = importlib.util.spec_from_file_location("micrograd_scalar", _PATH)
 mg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mg)
