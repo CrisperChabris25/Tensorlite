@@ -19,10 +19,11 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
 **Learn:** strides, views vs copies, broadcasting rules.
 **Resources:** Edward Yang, "PyTorch internals"; NumPy docs on broadcasting and strides.
 - [ ] `reshape` (view when contiguous), `transpose`/`permute` (view by swapping strides), `contiguous()`
-- [ ] `to_vector()` walks strides (works on non-contiguous views)
+- [x] `to_vector()` walks strides (works on non-contiguous views)
 - [ ] Element-wise `add, sub, mul, div, neg, exp, log, relu` with broadcasting
-  - [x] `broadcast_shapes` (NumPy rules) and stride-0 broadcast strides
-  - [x] `add` / `operator+`: strided odometer loop, works on non-contiguous inputs, broadcasts
+  - [x] Shared storage (`shared_ptr` + `storage_offset`) so views can share one buffer
+  - [x] `broadcast_shapes` (NumPy rules) and `expand()`: a stride-0 view, no copy, matches `np.broadcast_to`
+  - [x] `add` / `operator+`: expand both inputs, then one strided odometer loop (non-contiguous inputs OK)
   - [ ] `sub, mul, div, neg, exp, log, relu`
 - [ ] Python operators (`+ - * /`) bound; results match NumPy on randomized shapes (incl. broadcasting)
   - [x] `+` bound; matches NumPy on 34 shape pairs (22 broadcasting), incompatible shapes raise `ValueError`

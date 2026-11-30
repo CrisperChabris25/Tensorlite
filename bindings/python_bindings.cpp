@@ -36,6 +36,7 @@ PYBIND11_MODULE(_core, m) {
       // Setter: writes through the non-const at() reference.
       .def("set", [](Tensor& t, const vector<size_t>& idx, float value) { t.at(idx) = value; },
            py::arg("index"), py::arg("value"))
+      .def("expand", &Tensor::expand, py::arg("shape"))  // a view: shares storage
       .def("__add__", [](const Tensor& a, const Tensor& b) { return a + b; }, py::is_operator())
       .def("__repr__", [](const Tensor& t) {
         string s = "Tensor(shape=[";

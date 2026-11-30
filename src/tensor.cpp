@@ -72,6 +72,39 @@ float& Tensor::at(const vector<size_t>& idx) { return (*storage)[offset(idx)]; }
 
 const float& Tensor::at(const vector<size_t>& idx) const { return (*storage)[offset(idx)]; }
 
+Tensor Tensor::expand(const vector<size_t>& target) const {
+  auto shape_str = [](const auto& s) {
+    string r = "[";
+    for (size_t i = 0; i < s.size(); ++i) r += (i ? ", " : "") + to_string(s[i]);
+    return r + "]";
+  };
+  if (target.size() < shape.size()) {
+    throw invalid_argument("expand: cannot expand " + shape_str(shape) + " to fewer dims " +
+                           shape_str(target));
+  }
+  // Copying *this copies shape, strides, storage_offset and the shared_ptr. Copying a
+  // shared_ptr bumps the reference count; the float buffer itself is NOT copied.
+  Tensor view = *this;
+  view.shape.assign(target.begin(), target.end());
+  view.strides.assign(target.size(), 0);  // missing (left-padded) dims: stride 0
+
+  const size_t pad = target.size() - shape.size();
+  for (size_t j = 0; j < shape.size(); ++j) {
+    const size_t k = j + pad;  // this tensor's dim j lines up with target dim k
+    const size_t d = static_cast<size_t>(shape[j]);
+    if (d == target[k]) {
+      view.strides[k] = strides[j];  // same size: walk it as before
+    } else if (d == 1) {
+      view.strides[k] = 0;           // stretched: every step re-reads the same element
+    } else {
+      throw invalid_argument("expand: cannot expand " + shape_str(shape) + " to " +
+                             shape_str(target) + " (dim " + to_string(j) + " is " +
+                             to_string(d) + ", not 1 or " + to_string(target[k]) + ")");
+    }
+  }
+  return view;
+}
+
 vector<float> Tensor::to_vector() const {
   vector<float> out(static_cast<size_t>(size()));
   vector<size_t> idx(shape.size(), 0);

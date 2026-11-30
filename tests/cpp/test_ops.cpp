@@ -83,3 +83,53 @@ TEST(Ops, AddBroadcast) {
     for (size_t j = 0; j < 4; ++j)
       EXPECT_EQ(d.at({i, j}), static_cast<float>(i + 10 * j)) << "outer case at [" << i << "," << j << "]";
 }
+
+TEST(Ops, AddBroadcastRow) {
+  Tensor a = iota({2, 3}, 0.0f);  // [[0,1,2],[3,4,5]]
+  Tensor r({3});
+  r.data() = {10.0f, 20.0f, 30.0f};
+  Tensor c = a + r;
+  ASSERT_EQ(c.shape, (vector<int64_t>{2, 3}));
+  const float expected[2][3] = {{10, 21, 32}, {13, 24, 35}};
+  for (size_t i = 0; i < 2; ++i)
+    for (size_t j = 0; j < 3; ++j) EXPECT_EQ(c.at({i, j}), expected[i][j]) << "[" << i << "," << j << "]";
+}
+
+TEST(Ops, AddBroadcastOuter) {
+  Tensor a({2, 1});
+  a.data() = {1.0f, 2.0f};
+  Tensor b({1, 3});
+  b.data() = {10.0f, 20.0f, 30.0f};
+  Tensor c = a + b;
+  ASSERT_EQ(c.shape, (vector<int64_t>{2, 3}));
+  for (size_t i = 0; i < 2; ++i)
+    for (size_t j = 0; j < 3; ++j)
+      EXPECT_EQ(c.at({i, j}), a.at({i, 0}) + b.at({0, j})) << "[" << i << "," << j << "]";
+}
+
+TEST(Ops, AddBroadcastMismatch) {
+  EXPECT_THROW(Tensor({2, 3}) + Tensor({4}), invalid_argument);  // trailing 3 vs 4
+}
+
+TEST(Tensor, ExpandSharesStorage) {
+  Tensor r({3});
+  r.data() = {10.0f, 20.0f, 30.0f};
+  Tensor v = r.expand({2, 3});
+
+  EXPECT_EQ(v.shape, (vector<int64_t>{2, 3}));
+  EXPECT_EQ(v.strides, (vector<size_t>{0, 1}));  // new leading dim: stride 0
+  EXPECT_EQ(v.storage.get(), r.storage.get());   // same buffer: nothing copied
+  EXPECT_EQ(v.storage.use_count(), 2);           // two tensors own it
+  EXPECT_EQ(v.data().size(), 3u);                // still 3 floats, not 6
+  EXPECT_EQ(v.to_vector(), (vector<float>{10, 20, 30, 10, 20, 30}));
+
+  // The catch: [0,1] and [1,1] are the SAME float. Writing one changes both, and r too.
+  v.at({1, 1}) = 99.0f;
+  EXPECT_EQ(v.at({0, 1}), 99.0f);
+  EXPECT_EQ(r.at({1}), 99.0f);
+
+  Tensor col({3, 1});
+  EXPECT_EQ(col.expand({3, 4}).strides, (vector<size_t>{1, 0}));  // size-1 dim: stride 0
+  EXPECT_THROW(col.expand({2, 4}), invalid_argument);  // 3 is neither 1 nor 2
+  EXPECT_THROW(r.expand({}), invalid_argument);        // fewer dims than r
+}

@@ -27,23 +27,6 @@ string shape_str(const vector<T>& shape) {
 vector<size_t> to_size_t(const vector<int64_t>& shape) { return {shape.begin(), shape.end()}; }
 vector<int64_t> to_int64(const vector<size_t>& shape) { return {shape.begin(), shape.end()}; }
 
-// Strides for reading tensor `t` as if it had shape `out` (which t broadcasts to).
-// Right-align t's dims with out's. For each output dim k:
-//   - t has no dim there (k is in the padded part on the left) -> stride 0
-//   - t's dim is 1 (stretched to out[k])                      -> stride 0
-//   - otherwise                                                -> t's own stride
-// Stride 0 means "moving along this output dim doesn't move in t's memory": the same
-// element is read again, which is all broadcasting is. Nothing is copied.
-vector<size_t> broadcast_strides(const Tensor& t, const vector<size_t>& out) {
-  vector<size_t> strides(out.size(), 0);
-  const size_t pad = out.size() - t.shape.size();  // out has at least t's rank
-  for (size_t k = pad; k < out.size(); ++k) {
-    const size_t j = k - pad;  // matching dim of t
-    strides[k] = (t.shape[j] == 1) ? 0 : t.strides[j];
-  }
-  return strides;
-}
-
 }  // namespace
 
 vector<size_t> broadcast_shapes(const vector<size_t>& a, const vector<size_t>& b) {
@@ -64,13 +47,15 @@ vector<size_t> broadcast_shapes(const vector<size_t>& a, const vector<size_t>& b
 
 Tensor add(const Tensor& a, const Tensor& b) {
   const vector<size_t> out_shape = broadcast_shapes(to_size_t(a.shape), to_size_t(b.shape));
+  // Broadcasting happens here and only here: both inputs become views of out's shape
+  // (stride 0 on stretched dims, no data copied). From now on it's a same-shape add.
+  const Tensor ea = a.expand(out_shape);
+  const Tensor eb = b.expand(out_shape);
   Tensor out(to_int64(out_shape));  // fresh, contiguous, row-major
-  const vector<size_t> sa = broadcast_strides(a, out_shape);
-  const vector<size_t> sb = broadcast_strides(b, out_shape);
 
   // Each input starts at its own storage_offset inside its (possibly shared) buffer.
-  const float* pa = a.storage->data() + a.storage_offset;
-  const float* pb = b.storage->data() + b.storage_offset;
+  const float* pa = ea.storage->data() + ea.storage_offset;
+  const float* pb = eb.storage->data() + eb.storage_offset;
   float* po = out.data().data();
 
   vector<size_t> idx(out_shape.size(), 0);
@@ -78,7 +63,8 @@ Tensor add(const Tensor& a, const Tensor& b) {
   // a contiguous output's buffer, so out's flat position is just the counter i.
   const size_t n = out.data().size();
   for (size_t i = 0; i < n; ++i) {
-    po[i] = pa[detail::unchecked_offset(idx, sa)] + pb[detail::unchecked_offset(idx, sb)];
+    po[i] = pa[detail::unchecked_offset(idx, ea.strides)] +
+            pb[detail::unchecked_offset(idx, eb.strides)];
     detail::next_index(idx, out.shape);
   }
   return out;

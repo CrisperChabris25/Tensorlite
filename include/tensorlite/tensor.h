@@ -43,6 +43,14 @@ class Tensor {
   // is correct for any view (non-contiguous, expanded, offset).
   std::vector<float> to_vector() const;
 
+  // A broadcast view with the given shape that shares this tensor's storage (no copy).
+  // Shapes are right-aligned; where this tensor's dim equals the target dim its stride
+  // is kept, where it is 1 or missing the stride becomes 0. Throws std::invalid_argument
+  // if a dim is neither 1 nor equal to the target, or if the target has fewer dims.
+  // Writing through at() on the result writes the ONE shared element behind every
+  // position that maps to it (and changes the original tensor too).
+  Tensor expand(const std::vector<std::size_t>& target) const;
+
   // Declaration order is initialisation order: strides and storage are both computed
   // from shape, so shape must come first.
   std::vector<std::int64_t> shape;
