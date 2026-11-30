@@ -1,5 +1,7 @@
 #include "tensorlite/ops.h"
 
+#include <algorithm>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 
@@ -9,11 +11,35 @@ namespace tensorlite {
 
 namespace {
 
-// "[2, 3]" for error messages.
-string shape_str(const vector<int64_t>& shape) {
+// "[2, 3]" for error messages. A template so it works for both int64_t shapes
+// (Tensor::shape) and size_t shapes (broadcast_shapes).
+template <typename T>
+string shape_str(const vector<T>& shape) {
   string s = "[";
   for (size_t i = 0; i < shape.size(); ++i) s += (i ? ", " : "") + to_string(shape[i]);
   return s + "]";
+}
+
+// Tensor::shape is int64_t, broadcast_shapes works in size_t: convert at the boundary.
+// Safe because the Tensor constructor already rejected negative dims.
+vector<size_t> to_size_t(const vector<int64_t>& shape) { return {shape.begin(), shape.end()}; }
+vector<int64_t> to_int64(const vector<size_t>& shape) { return {shape.begin(), shape.end()}; }
+
+// Strides for reading tensor `t` as if it had shape `out` (which t broadcasts to).
+// Right-align t's dims with out's. For each output dim k:
+//   - t has no dim there (k is in the padded part on the left) -> stride 0
+//   - t's dim is 1 (stretched to out[k])                      -> stride 0
+//   - otherwise                                                -> t's own stride
+// Stride 0 means "moving along this output dim doesn't move in t's memory": the same
+// element is read again, which is all broadcasting is. Nothing is copied.
+vector<size_t> broadcast_strides(const Tensor& t, const vector<size_t>& out) {
+  vector<size_t> strides(out.size(), 0);
+  const size_t pad = out.size() - t.shape.size();  // out has at least t's rank
+  for (size_t k = pad; k < out.size(); ++k) {
+    const size_t j = k - pad;  // matching dim of t
+    strides[k] = (t.shape[j] == 1) ? 0 : t.strides[j];
+  }
+  return strides;
 }
 
 // sum(idx[k] * strides[k]) with NO bounds checks. Only for loops that generate idx
@@ -37,17 +63,33 @@ inline void next_index(vector<size_t>& idx, const vector<int64_t>& shape) {
 
 }  // namespace
 
-Tensor add(const Tensor& a, const Tensor& b) {
-  if (a.shape != b.shape) {
-    throw invalid_argument("add: shapes " + shape_str(a.shape) + " and " + shape_str(b.shape) +
-                           " do not match");
+vector<size_t> broadcast_shapes(const vector<size_t>& a, const vector<size_t>& b) {
+  const size_t n = max(a.size(), b.size());
+  vector<size_t> out(n);
+  // Walk from the right. i counts positions from the end: i = 1 is the last dim.
+  for (size_t i = 1; i <= n; ++i) {
+    const size_t da = (i <= a.size()) ? a[a.size() - i] : 1;  // missing dim counts as 1
+    const size_t db = (i <= b.size()) ? b[b.size() - i] : 1;
+    if (da != db && da != 1 && db != 1) {
+      throw invalid_argument("shapes " + shape_str(a) + " and " + shape_str(b) +
+                             " cannot be broadcast together");
+    }
+    out[n - i] = (da == 1) ? db : da;  // the non-1 one, or 1 if both are 1
   }
-  Tensor out(a.shape);  // fresh, contiguous, row-major
-  vector<size_t> idx(out.shape.size(), 0);
-  // The odometer visits indices in row-major order, which is exactly the order of a
-  // contiguous output's buffer, so out's flat position is just the counter i.
+  return out;
+}
+
+Tensor add(const Tensor& a, const Tensor& b) {
+  const vector<size_t> out_shape = broadcast_shapes(to_size_t(a.shape), to_size_t(b.shape));
+  Tensor out(to_int64(out_shape));  // fresh, contiguous, row-major
+  const vector<size_t> sa = broadcast_strides(a, out_shape);
+  const vector<size_t> sb = broadcast_strides(b, out_shape);
+
+  vector<size_t> idx(out_shape.size(), 0);
+  // The odometer visits output indices in row-major order, which is exactly the order of
+  // a contiguous output's buffer, so out's flat position is just the counter i.
   for (size_t i = 0; i < out.data.size(); ++i) {
-    out.data[i] = a.data[unchecked_offset(idx, a.strides)] + b.data[unchecked_offset(idx, b.strides)];
+    out.data[i] = a.data[unchecked_offset(idx, sa)] + b.data[unchecked_offset(idx, sb)];
     next_index(idx, out.shape);
   }
   return out;

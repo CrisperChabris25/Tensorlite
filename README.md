@@ -15,7 +15,7 @@ model = tl.nn.Sequential(tl.nn.Linear(784, 128), tl.nn.ReLU(), tl.nn.Linear(128,
 loss = tl.nn.cross_entropy(model(x), y)
 loss.backward()          # gradients computed by tensorlite's own autograd
 ```
-<sub>The API above is the target (Milestone 5). Today only Milestone 0 is built; see the status table.</sub>
+<sub>The API above is the target (Milestone 5). Today Milestone 0 is built and Milestone 2 is under way; see the status table.</sub>
 
 ## Status
 
@@ -23,7 +23,7 @@ loss.backward()          # gradients computed by tensorlite's own autograd
 | --- | --- | --- |
 | 0. Build pipeline | C++ library, pybind11 module, pytest + GoogleTest, CI | ✅ done |
 | 1. Warm-up: scalar autograd | micrograd-style autograd in pure Python | ⬜ |
-| 2. Tensor core | views (reshape, transpose) via strides, element-wise ops with broadcasting | ⬜ |
+| 2. Tensor core | views (reshape, transpose) via strides, element-wise ops with broadcasting | 🟡 strides, indexing, `add` with broadcasting |
 | 3. Reductions + matmul | sum/mean/max, naive matmul, checked against NumPy | ⬜ |
 | 4. Autograd | computation graph, `backward()`, finite-difference gradient checks | ⬜ |
 | 5. Training | Linear, ReLU, cross-entropy, SGD, Adam; MNIST to ~98% | ⬜ |

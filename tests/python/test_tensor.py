@@ -55,7 +55,6 @@ def test_out_of_range_raises():
         tl.Tensor([2, 2]).at([0])
 
 
-@pytest.mark.skip(reason="Milestone 2: needs a Tensor-from-data constructor (from_numpy)")
 def test_numpy_roundtrip():
     a = np.arange(12, dtype=np.float32).reshape(3, 4)
     np.testing.assert_array_equal(tl.to_numpy(tl.from_numpy(a)), a)

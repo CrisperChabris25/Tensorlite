@@ -52,3 +52,34 @@ TEST(Ops, AddShapeMismatch) {
   // Trailing dims 3 vs 4: incompatible now, and still incompatible under broadcasting.
   EXPECT_THROW(Tensor({2, 3}) + Tensor({2, 4}), invalid_argument);
 }
+
+TEST(Ops, BroadcastShapes) {
+  using tensorlite::broadcast_shapes;
+  using S = vector<size_t>;
+  EXPECT_EQ(broadcast_shapes({2, 3}, {3}), (S{2, 3}));           // missing dim counts as 1
+  EXPECT_EQ(broadcast_shapes({3, 1}, {1, 4}), (S{3, 4}));        // 1s stretch both ways
+  EXPECT_EQ(broadcast_shapes({2, 1, 4}, {3, 1}), (S{2, 3, 4}));  // right-aligned
+  EXPECT_THROW(broadcast_shapes({2, 3}, {2}), invalid_argument); // 3 vs 2, neither is 1
+}
+
+TEST(Ops, AddBroadcast) {
+  // {2,3} + {3}: the row r is added to every row of a.
+  Tensor a = iota({2, 3}, 0.0f);  // [[0,1,2],[3,4,5]]
+  Tensor r({3});
+  r.data = {10.0f, 20.0f, 30.0f};
+  Tensor c = a + r;
+  EXPECT_EQ(c.shape, (vector<int64_t>{2, 3}));
+  for (size_t i = 0; i < 2; ++i)
+    for (size_t j = 0; j < 3; ++j)
+      EXPECT_EQ(c.at({i, j}), a.at({i, j}) + r.at({j})) << "row case at [" << i << "," << j << "]";
+
+  // {3,1} + {1,4}: an outer sum, out[i,j] = col[i] + row[j] = i + 10j.
+  Tensor col = iota({3, 1}, 0.0f);  // 0,1,2
+  Tensor row({1, 4});
+  row.data = {0.0f, 10.0f, 20.0f, 30.0f};
+  Tensor d = col + row;
+  EXPECT_EQ(d.shape, (vector<int64_t>{3, 4}));
+  for (size_t i = 0; i < 3; ++i)
+    for (size_t j = 0; j < 4; ++j)
+      EXPECT_EQ(d.at({i, j}), static_cast<float>(i + 10 * j)) << "outer case at [" << i << "," << j << "]";
+}
