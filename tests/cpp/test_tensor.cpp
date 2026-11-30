@@ -23,8 +23,8 @@ TEST(Tensor, SizeIsProductOfShape) {
 
 TEST(Tensor, NewTensorIsAllZeros) {
   Tensor t({2, 3});
-  ASSERT_EQ(t.data.size(), 6u);               // one float per element...
-  for (float v : t.data) EXPECT_EQ(v, 0.0f);  // ...and every one is 0
+  ASSERT_EQ(t.data().size(), 6u);               // one float per element...
+  for (float v : t.data()) EXPECT_EQ(v, 0.0f);  // ...and every one is 0
 }
 
 TEST(Tensor, Strides) {
@@ -36,7 +36,7 @@ TEST(Tensor, At) {
   Tensor t({2, 3});
   t.at({1, 2}) = 5.0f;              // write through the reference at() returns
   EXPECT_EQ(t.at({1, 2}), 5.0f);    // reads back
-  EXPECT_EQ(t.data[5], 5.0f);       // and landed at flat position 1*3 + 2*1 = 5
+  EXPECT_EQ(t.data()[5], 5.0f);       // and landed at flat position 1*3 + 2*1 = 5
 
   const Tensor& ct = t;             // the const overload of at() reads too
   EXPECT_EQ(ct.at({1, 2}), 5.0f);

@@ -23,7 +23,10 @@ PYBIND11_MODULE(_core, m) {
       // Read-only from Python: assigning t.shape = [...] would break data.size() == size().
       .def_readonly("shape", &Tensor::shape)
       .def_readonly("strides", &Tensor::strides)
-      .def_readonly("data", &Tensor::data)  // a *copy* as a Python list
+      // The logical elements in row-major order (walks strides, so correct for views),
+      // as a new Python list. Not the raw shared buffer.
+      .def_property_readonly("data", &Tensor::to_vector)
+      .def_readonly("storage_offset", &Tensor::storage_offset)
       .def("size", &Tensor::size)
       .def("offset", &Tensor::offset, py::arg("index"))
       // Getter: Python floats are immutable, so a C++ reference can't be handed out;
@@ -49,11 +52,11 @@ PYBIND11_MODULE(_core, m) {
       "_from_flat",
       [](vector<float> data, vector<int64_t> shape) {
         Tensor t(std::move(shape));
-        if (data.size() != t.data.size()) {
+        if (data.size() != t.data().size()) {
           throw invalid_argument("_from_flat: " + to_string(data.size()) +
-                                 " values for a tensor of size " + to_string(t.data.size()));
+                                 " values for a tensor of size " + to_string(t.data().size()));
         }
-        t.data = std::move(data);
+        t.data() = std::move(data);
         return t;
       },
       py::arg("data"), py::arg("shape"));

@@ -16,7 +16,7 @@ namespace {
 // A contiguous tensor of `shape` whose flat data is start, start+1, ...
 Tensor iota(const vector<int64_t>& shape, float start) {
   Tensor t(shape);
-  for (size_t i = 0; i < t.data.size(); ++i) t.data[i] = start + static_cast<float>(i);
+  for (size_t i = 0; i < t.data().size(); ++i) t.data()[i] = start + static_cast<float>(i);
   return t;
 }
 }  // namespace
@@ -30,7 +30,7 @@ TEST(Ops, AddBasic) {
     for (size_t j = 0; j < 3; ++j)
       EXPECT_EQ(c.at({i, j}), a.at({i, j}) + b.at({i, j})) << "at [" << i << "," << j << "]";
   // and spelled out: 0+10, 1+11, ... = 10, 12, ..., 20
-  for (size_t i = 0; i < 6; ++i) EXPECT_EQ(c.data[i], 10.0f + 2.0f * static_cast<float>(i));
+  for (size_t i = 0; i < 6; ++i) EXPECT_EQ(c.data()[i], 10.0f + 2.0f * static_cast<float>(i));
 }
 
 TEST(Ops, AddNonContiguous) {
@@ -39,7 +39,7 @@ TEST(Ops, AddNonContiguous) {
   Tensor t = iota({3, 2}, 0.0f);
   t.strides = {1, 3};
   Tensor ones({3, 2});
-  for (float& v : ones.data) v = 1.0f;
+  for (float& v : ones.data()) v = 1.0f;
 
   Tensor c = t + ones;
   EXPECT_EQ(c.shape, (vector<int64_t>{3, 2}));
@@ -66,7 +66,7 @@ TEST(Ops, AddBroadcast) {
   // {2,3} + {3}: the row r is added to every row of a.
   Tensor a = iota({2, 3}, 0.0f);  // [[0,1,2],[3,4,5]]
   Tensor r({3});
-  r.data = {10.0f, 20.0f, 30.0f};
+  r.data() = {10.0f, 20.0f, 30.0f};
   Tensor c = a + r;
   EXPECT_EQ(c.shape, (vector<int64_t>{2, 3}));
   for (size_t i = 0; i < 2; ++i)
@@ -76,7 +76,7 @@ TEST(Ops, AddBroadcast) {
   // {3,1} + {1,4}: an outer sum, out[i,j] = col[i] + row[j] = i + 10j.
   Tensor col = iota({3, 1}, 0.0f);  // 0,1,2
   Tensor row({1, 4});
-  row.data = {0.0f, 10.0f, 20.0f, 30.0f};
+  row.data() = {0.0f, 10.0f, 20.0f, 30.0f};
   Tensor d = col + row;
   EXPECT_EQ(d.shape, (vector<int64_t>{3, 4}));
   for (size_t i = 0; i < 3; ++i)

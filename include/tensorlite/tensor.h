@@ -1,38 +1,54 @@
-// tensorlite: the Tensor type (Milestone 0).
+// tensorlite: the Tensor type.
 //
-// A contiguous, row-major float32 tensor: a shape, the strides that map a
-// multi-dimensional index to a flat position, and a flat buffer with one float per element.
-// Views and shared storage come in Milestone 2.
+// A Tensor is a *view*: a shared float buffer (storage) plus a shape, strides and a
+// starting offset that say how to read it. Element idx lives at
+//     (*storage)[storage_offset + sum(idx[k] * strides[k])].
+// Several tensors can share one storage (expand now; reshape/transpose views later);
+// the buffer is freed when the last tensor pointing at it goes away.
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace tensorlite {
 
 class Tensor {
  public:
-  // A zero-filled tensor of the given shape, e.g. Tensor({2, 3}) holds 6 zeros.
-  // Throws std::invalid_argument if any dimension is negative.
+  // A zero-filled, contiguous tensor of the given shape with its own new storage,
+  // e.g. Tensor({2, 3}) holds 6 zeros. Throws std::invalid_argument if a dim is negative.
   explicit Tensor(std::vector<std::int64_t> dims);
 
   // Number of elements: the product of the shape ({2, 3} -> 6, {} -> 1).
   std::int64_t size() const;
 
-  // Flat position of a multi-dimensional index: sum of idx[k] * strides[k].
+  // Position in storage of a multi-dimensional index:
+  // storage_offset + sum(idx[k] * strides[k]).
   // Throws std::out_of_range if idx has the wrong length or any idx[k] >= shape[k].
   std::size_t offset(const std::vector<std::size_t>& idx) const;
 
-  // Element at a multi-dimensional index, by reference (so t.at({1, 2}) = 5 writes).
+  // Element at a multi-dimensional index, by reference into the shared storage
+  // (so t.at({1, 2}) = 5 writes, and every view of the same storage sees it).
   float& at(const std::vector<std::size_t>& idx);
   const float& at(const std::vector<std::size_t>& idx) const;
 
-  // Declaration order is initialisation order: strides and data are both computed
+  // The whole underlying buffer, in storage order. For a fresh tensor that is exactly its
+  // elements in row-major order; for a view it is the *shared* buffer, so use at() or
+  // to_vector() to read a view's logical elements.
+  std::vector<float>& data() { return *storage; }
+  const std::vector<float>& data() const { return *storage; }
+
+  // The tensor's elements in row-major order, as a new vector. Walks the strides, so it
+  // is correct for any view (non-contiguous, expanded, offset).
+  std::vector<float> to_vector() const;
+
+  // Declaration order is initialisation order: strides and storage are both computed
   // from shape, so shape must come first.
   std::vector<std::int64_t> shape;
-  std::vector<std::size_t> strides;  // in elements, row-major: {2,3,4} -> {12,4,1}
-  std::vector<float> data;
+  std::vector<std::size_t> strides;  // in elements; row-major for a fresh tensor: {2,3,4} -> {12,4,1}
+  std::shared_ptr<std::vector<float>> storage;
+  std::size_t storage_offset = 0;  // where element [0,...,0] sits in storage
 };
 
 }  // namespace tensorlite

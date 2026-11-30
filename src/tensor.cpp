@@ -1,6 +1,9 @@
 #include "tensorlite/tensor.h"
 
+#include "strided.h"
+
 #include <algorithm>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -45,7 +48,7 @@ vector<size_t> row_major_strides(const vector<int64_t>& dims) {
 Tensor::Tensor(vector<int64_t> dims)
     : shape(std::move(dims)),  // std:: on purpose: clang warns on bare move() (see notes)
       strides(row_major_strides(shape)),
-      data(static_cast<size_t>(product(shape)), 0.0f) {}
+      storage(make_shared<vector<float>>(static_cast<size_t>(product(shape)), 0.0f)) {}
 
 int64_t Tensor::size() const { return product(shape); }
 
@@ -54,7 +57,7 @@ size_t Tensor::offset(const vector<size_t>& idx) const {
     throw out_of_range("expected " + to_string(shape.size()) + " indices, got " +
                        to_string(idx.size()));
   }
-  size_t pos = 0;
+  size_t pos = storage_offset;  // a view may start partway into the shared buffer
   for (size_t k = 0; k < idx.size(); ++k) {
     if (idx[k] >= static_cast<size_t>(shape[k])) {
       throw out_of_range("index " + to_string(idx[k]) + " out of range for dim " +
@@ -65,8 +68,20 @@ size_t Tensor::offset(const vector<size_t>& idx) const {
   return pos;
 }
 
-float& Tensor::at(const vector<size_t>& idx) { return data[offset(idx)]; }
+float& Tensor::at(const vector<size_t>& idx) { return (*storage)[offset(idx)]; }
 
-const float& Tensor::at(const vector<size_t>& idx) const { return data[offset(idx)]; }
+const float& Tensor::at(const vector<size_t>& idx) const { return (*storage)[offset(idx)]; }
+
+vector<float> Tensor::to_vector() const {
+  vector<float> out(static_cast<size_t>(size()));
+  vector<size_t> idx(shape.size(), 0);
+  const float* base = storage->data() + storage_offset;
+  for (size_t i = 0; i < out.size(); ++i) {
+    out[i] = base[detail::unchecked_offset(idx, strides)];
+    detail::next_index(idx, shape);
+  }
+  return out;
+}
 
 }  // namespace tensorlite
+
