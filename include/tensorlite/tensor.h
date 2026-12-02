@@ -51,6 +51,19 @@ class Tensor {
   // position that maps to it (and changes the original tensor too).
   Tensor expand(const std::vector<std::size_t>& target) const;
 
+  // A view with dims dim0 and dim1 swapped (swaps their shape entries and strides; same
+  // storage, no copy). With no arguments it is the 2-D matrix transpose.
+  // Throws std::out_of_range if either dim is >= ndim.
+  Tensor transpose(std::size_t dim0 = 0, std::size_t dim1 = 1) const;
+
+  // True if the elements sit in storage in plain row-major order (strides are the
+  // row-major strides of shape), so a flat walk from storage_offset visits them in order.
+  bool is_contiguous() const;
+
+  // This tensor if it is already contiguous (shares storage), otherwise a fresh
+  // row-major copy of its elements with its own storage.
+  Tensor contiguous() const;
+
   // Declaration order is initialisation order: strides and storage are both computed
   // from shape, so shape must come first.
   std::vector<std::int64_t> shape;

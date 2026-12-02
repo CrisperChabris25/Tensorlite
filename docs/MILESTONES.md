@@ -19,6 +19,8 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
 **Learn:** strides, views vs copies, broadcasting rules.
 **Resources:** Edward Yang, "PyTorch internals"; NumPy docs on broadcasting and strides.
 - [ ] `reshape` (view when contiguous), `transpose`/`permute` (view by swapping strides), `contiguous()`
+  - [x] `transpose(dim0, dim1)` (a view), `is_contiguous()`, `contiguous()`
+  - [ ] `permute`, `reshape`
 - [x] `to_vector()` walks strides (works on non-contiguous views)
 - [ ] Element-wise `add, sub, mul, div, neg, exp, log, relu` with broadcasting
   - [x] Shared storage (`shared_ptr` + `storage_offset`) so views can share one buffer

@@ -105,6 +105,26 @@ Tensor Tensor::expand(const vector<size_t>& target) const {
   return view;
 }
 
+Tensor Tensor::transpose(size_t dim0, size_t dim1) const {
+  if (dim0 >= shape.size() || dim1 >= shape.size()) {
+    throw out_of_range("transpose: dims " + to_string(dim0) + ", " + to_string(dim1) +
+                       " out of range for a " + to_string(shape.size()) + "-dim tensor");
+  }
+  Tensor view = *this;  // shares storage (shared_ptr copy), no floats copied
+  swap(view.shape[dim0], view.shape[dim1]);
+  swap(view.strides[dim0], view.strides[dim1]);
+  return view;
+}
+
+bool Tensor::is_contiguous() const { return strides == row_major_strides(shape); }
+
+Tensor Tensor::contiguous() const {
+  if (is_contiguous()) return *this;  // already row-major: a view is enough
+  Tensor out(shape);                  // fresh storage, row-major strides
+  out.data() = to_vector();           // to_vector walks our strides in row-major order
+  return out;
+}
+
 vector<float> Tensor::to_vector() const {
   vector<float> out(static_cast<size_t>(size()));
   vector<size_t> idx(shape.size(), 0);
