@@ -9,11 +9,33 @@
 #include <vector>
 
 #include "tensorlite/ops.h"
+#include "tensorlite/reduce.h"
 #include "tensorlite/tensor.h"
 
 namespace py = pybind11;
 using namespace std;
 using tensorlite::Tensor;
+
+namespace {
+// axis=None -> full reduction (0-dim result); otherwise NumPy-style axis, negatives
+// counted from the end (-1 = last). Out-of-range axes raise IndexError via out_of_range.
+Tensor reduce_py(const Tensor& t, const py::object& axis,
+                 Tensor (*full)(const Tensor&), Tensor (*one)(const Tensor&, size_t)) {
+  if (axis.is_none()) return full(t);
+  int64_t ax = axis.cast<int64_t>();
+  const int64_t nd = static_cast<int64_t>(t.shape.size());
+  if (ax < 0) ax += nd;
+  if (ax < 0) throw out_of_range("axis " + to_string(ax - nd) + " out of range for a " +
+                                 to_string(nd) + "-dim tensor");
+  return one(t, static_cast<size_t>(ax));
+}
+Tensor sum_py(const Tensor& t, const py::object& axis) {
+  return reduce_py(t, axis, tensorlite::sum, tensorlite::sum);
+}
+Tensor mean_py(const Tensor& t, const py::object& axis) {
+  return reduce_py(t, axis, tensorlite::mean, tensorlite::mean);
+}
+}  // namespace
 
 PYBIND11_MODULE(_core, m) {
   m.doc() = "tensorlite C++ core";
@@ -40,6 +62,9 @@ PYBIND11_MODULE(_core, m) {
       .def("transpose", &Tensor::transpose, py::arg("dim0") = 0, py::arg("dim1") = 1)  // a view
       .def("is_contiguous", &Tensor::is_contiguous)
       .def("contiguous", &Tensor::contiguous)
+      .def("__matmul__", &tensorlite::matmul, py::is_operator())
+      .def("sum", &sum_py, py::arg("axis") = py::none())
+      .def("mean", &mean_py, py::arg("axis") = py::none())
       .def("__add__", [](const Tensor& a, const Tensor& b) { return a + b; }, py::is_operator())
       .def("__repr__", [](const Tensor& t) {
         string s = "Tensor(shape=[";
@@ -48,6 +73,9 @@ PYBIND11_MODULE(_core, m) {
       });
 
   m.def("add", &tensorlite::add, py::arg("a"), py::arg("b"));
+  m.def("matmul", &tensorlite::matmul, py::arg("a"), py::arg("b"));
+  m.def("sum", &sum_py, py::arg("t"), py::arg("axis") = py::none());
+  m.def("mean", &mean_py, py::arg("t"), py::arg("axis") = py::none());
   m.def("broadcast_shapes", &tensorlite::broadcast_shapes, py::arg("a"), py::arg("b"));
 
   // Minimal way in from Python data: a contiguous tensor holding a copy of `data`.

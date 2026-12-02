@@ -34,8 +34,14 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
 ## 3. Reductions and matmul
 **Learn:** reduction over an axis, keepdim; matrix multiply loop structure.
 - [ ] `sum`, `mean`, `max` over all elements or one axis (`keepdim`)
+  - [x] `sum`, `mean`: one axis (dropped) or all elements (0-dim result); one loop over a set of axes
+  - [ ] `max`
+  - [ ] `keepdim`
 - [ ] Naive `matmul` for 2-D (and batched 3-D) tensors
+  - [x] 2-D, any strides (transposed views work), `@` in Python
+  - [ ] batched 3-D
 - [ ] All match NumPy to 1e-5 on random inputs
+  - [x] `matmul` (incl. transposed input), `sum`, `mean` (every axis, negative axis, full) on 1-D/2-D/3-D
 
 ## 4. Autograd
 **Learn:** reverse-mode autodiff on tensors; gradient of broadcasting (sum over broadcast dims).

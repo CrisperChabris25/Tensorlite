@@ -133,3 +133,38 @@ TEST(Tensor, ExpandSharesStorage) {
   EXPECT_THROW(col.expand({2, 4}), invalid_argument);  // 3 is neither 1 nor 2
   EXPECT_THROW(r.expand({}), invalid_argument);        // fewer dims than r
 }
+
+TEST(Ops, MatmulBasic) {
+  Tensor A = iota({2, 3}, 0.0f);  // [[0,1,2],[3,4,5]]
+  Tensor B = iota({3, 4}, 0.0f);  // [[0,1,2,3],[4,5,6,7],[8,9,10,11]]
+  Tensor C = tensorlite::matmul(A, B);
+  ASSERT_EQ(C.shape, (vector<int64_t>{2, 4}));
+  // C[0][0] = row 0 of A . column 0 of B = 0*0 + 1*4 + 2*8  = 0 + 4 + 16  = 20
+  // C[1][2] = row 1 of A . column 2 of B = 3*2 + 4*6 + 5*10 = 6 + 24 + 50 = 80
+  // C[1][3] = row 1 of A . column 3 of B = 3*3 + 4*7 + 5*11 = 9 + 28 + 55 = 92
+  const float expected[2][4] = {{20, 23, 26, 29}, {56, 68, 80, 92}};
+  for (size_t i = 0; i < 2; ++i)
+    for (size_t j = 0; j < 4; ++j) EXPECT_EQ(C.at({i, j}), expected[i][j]) << "[" << i << "," << j << "]";
+}
+
+TEST(Ops, MatmulShapeMismatch) {
+  EXPECT_THROW(tensorlite::matmul(Tensor({2, 3}), Tensor({2, 3})), invalid_argument);  // 3 != 2
+  EXPECT_THROW(tensorlite::matmul(Tensor({2, 3, 1}), Tensor({1, 3})), invalid_argument);  // not 2-D
+}
+
+TEST(Ops, MatmulTransposedView) {
+  Tensor C = iota({3, 2}, 0.0f);  // [[0,1],[2,3],[4,5]]
+  Tensor Ct = C.transpose();      // [[0,2,4],[1,3,5]], strides {1,2}
+  ASSERT_EQ(Ct.storage.get(), C.storage.get());  // really a view: same buffer...
+  ASSERT_FALSE(Ct.is_contiguous());              // ...read through swapped strides
+  Tensor B = iota({3, 4}, 0.0f);
+
+  Tensor R = tensorlite::matmul(Ct, B);
+  // R[0][0] = 0*0 + 2*4 + 4*8 = 40;  R[1][0] = 1*0 + 3*4 + 5*8 = 52
+  // (A flat-buffer matmul would read Ct as [[0,1,2],[3,4,5]] and return A@B = [[20,...]].)
+  const float expected[2][4] = {{40, 46, 52, 58}, {52, 61, 70, 79}};
+  for (size_t i = 0; i < 2; ++i)
+    for (size_t j = 0; j < 4; ++j) EXPECT_EQ(R.at({i, j}), expected[i][j]) << "[" << i << "," << j << "]";
+
+  EXPECT_EQ(R.to_vector(), tensorlite::matmul(Ct.contiguous(), B).to_vector());
+}

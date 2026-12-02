@@ -5,9 +5,9 @@ Python conveniences (and, later, nn layers and optimizers).
 """
 import numpy as np
 
-from ._core import Tensor, _from_flat, add, broadcast_shapes
+from ._core import Tensor, _from_flat, add, broadcast_shapes, matmul, mean, sum
 
-__all__ = ["Tensor", "add", "broadcast_shapes", "from_numpy", "to_numpy"]
+__all__ = ["Tensor", "add", "broadcast_shapes", "matmul", "sum", "mean", "from_numpy", "to_numpy"]
 __version__ = "0.0.1"
 
 # zeros and ones come back later in Milestone 2 (fill constructors).

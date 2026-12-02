@@ -72,4 +72,35 @@ Tensor add(const Tensor& a, const Tensor& b) {
 
 Tensor operator+(const Tensor& a, const Tensor& b) { return add(a, b); }
 
+Tensor matmul(const Tensor& a, const Tensor& b) {
+  if (a.shape.size() != 2 || b.shape.size() != 2 || a.shape[1] != b.shape[0]) {
+    throw invalid_argument("matmul: shapes " + shape_str(a.shape) + " and " + shape_str(b.shape) +
+                           " are not compatible (need {m,k} @ {k,n})");
+  }
+  const size_t m = static_cast<size_t>(a.shape[0]);
+  const size_t kk = static_cast<size_t>(a.shape[1]);
+  const size_t n = static_cast<size_t>(b.shape[1]);
+  Tensor out({a.shape[0], b.shape[1]});  // fresh, contiguous, zero-filled
+
+  // Read through strides (not the flat buffer), so transposed/strided views just work.
+  // These are the same offsets at() computes, minus its per-call bounds checks.
+  const float* pa = a.storage->data() + a.storage_offset;
+  const float* pb = b.storage->data() + b.storage_offset;
+  const size_t a0 = a.strides[0], a1 = a.strides[1];
+  const size_t b0 = b.strides[0], b1 = b.strides[1];
+  float* po = out.data().data();
+
+  // Naive i-j-k order: out[i][j] is the dot product of row i of a with column j of b.
+  // The inner k loop walks b DOWN a column (stride b0 = n for a contiguous b), which is
+  // cache-unfriendly; Milestone 6 reorders to i-k-j and tiles.
+  for (size_t i = 0; i < m; ++i) {
+    for (size_t j = 0; j < n; ++j) {
+      float acc = 0.0f;
+      for (size_t k = 0; k < kk; ++k) acc += pa[i * a0 + k * a1] * pb[k * b0 + j * b1];
+      po[i * n + j] = acc;  // out is contiguous {m,n}: row stride n, column stride 1
+    }
+  }
+  return out;
+}
+
 }  // namespace tensorlite

@@ -34,6 +34,8 @@ cmake -S . -B build -DTENSORLITE_BUILD_TESTS=ON && cmake --build build && ctest 
 ```
 
 After changing C++ code, re-run `pip install -e ".[test]"` before pytest.
+If that hangs fetching build dependencies, the venv already has scikit-build-core and
+pybind11, so use `pip install --no-build-isolation -e ".[test]"`.
 
 ## Conventions
 

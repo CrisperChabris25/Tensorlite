@@ -21,7 +21,8 @@ inline std::size_t unchecked_offset(const std::vector<std::size_t>& idx,
 
 // Advance idx to the next multi-index of `shape` in row-major order, like an odometer:
 // bump the last digit; if it reaches its dim, reset it to 0 and carry one to the left.
-// (Callers run it exactly size() times, so the final wrap-around to all zeros is harmless.)
+// After exactly size() calls idx is back to all zeros (the last call carries out of every
+// digit). Element-wise loops ignore that; reduce.cpp relies on it to reuse idx.
 inline void next_index(std::vector<std::size_t>& idx, const std::vector<std::int64_t>& shape) {
   for (std::size_t k = idx.size(); k > 0; --k) {
     if (++idx[k - 1] < static_cast<std::size_t>(shape[k - 1])) return;  // no carry: done
