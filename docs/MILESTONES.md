@@ -7,6 +7,8 @@ the resources are the ones from the roadmap.
 C++ static library → pybind11 module → Python package; pytest and GoogleTest; GitHub Actions.
 - [x] `pip install -e .` builds the core
 - [x] Python and C++ tests pass in CI
+- [x] Python API: `Tensor(data, *, requires_grad)` from lists/NumPy (copied, float32), `zeros`/`ones`,
+      `shape`/`ndim`, `numpy()`, NumPy-style `repr`; C++ exceptions map to ValueError/IndexError
 
 ## 1. Warm-up: scalar autograd (pure Python)
 **Learn:** chain rule, computation graphs, topological sort.
@@ -54,6 +56,10 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
   - [x] add, mul (incl. `x*x`), matmul, sum, mean (full and per-axis), broadcast add, a Linear+sum chain
   - [ ] views (transpose/expand) as differentiable ops; future ops (sub, div, exp, log, relu, max, ...)
 - [ ] Gradients match PyTorch to ~1e-5 on random graphs
+  - [x] Python autograd API: `requires_grad`, `grad` (None until set), `is_leaf`, `backward(seed)`, `detach`
+  - [x] Matches PyTorch (rtol=atol=1e-5) on 5 fixed small graphs: matmul, broadcast mul, mean axis/all,
+        Linear+sum chain; random seeds in 3 of them
+  - [ ] randomly generated graphs (random op sequences and shapes)
 
 ## 5. Training
 - [ ] `nn.Linear`, `nn.ReLU`, `nn.Sequential`, softmax cross-entropy (numerically stable)

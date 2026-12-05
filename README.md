@@ -15,7 +15,7 @@ model = tl.nn.Sequential(tl.nn.Linear(784, 128), tl.nn.ReLU(), tl.nn.Linear(128,
 loss = tl.nn.cross_entropy(model(x), y)
 loss.backward()          # gradients computed by tensorlite's own autograd
 ```
-<sub>The API above is the target (Milestone 5). Today Milestone 0 is built and Milestone 2 is under way; see the status table.</sub>
+<sub>The API above is the target (Milestone 5: `nn`, losses, optimizers). What works today is in [Try it](#try-it); see the status table.</sub>
 
 ## Status
 
@@ -25,7 +25,7 @@ loss.backward()          # gradients computed by tensorlite's own autograd
 | 1. Warm-up: scalar autograd | micrograd-style autograd in pure Python | ⬜ |
 | 2. Tensor core | views (reshape, transpose) via strides, element-wise ops with broadcasting | 🟡 shared storage, `expand`, `to_vector`, `add` with broadcasting |
 | 3. Reductions + matmul | sum/mean/max, naive matmul, checked against NumPy | 🟡 2-D `matmul`, `sum`/`mean` |
-| 4. Autograd | computation graph, `backward()`, finite-difference gradient checks | 🟡 graph + backward for add/mul/matmul/sum/mean, gradchecked in C++ |
+| 4. Autograd | computation graph, `backward()`, finite-difference gradient checks | 🟡 graph + backward for add/mul/matmul/sum/mean; gradchecked in C++, matches PyTorch from Python |
 | 5. Training | Linear, ReLU, cross-entropy, SGD, Adam; MNIST to ~98% | ⬜ |
 | 6. Performance | loop order, cache tiling, OpenMP, SIMD; GFLOPS vs NumPy | ⬜ |
 | 7. Write-up | design doc, benchmark charts, results | ⬜ |
@@ -45,6 +45,29 @@ cmake -S . -B build -DTENSORLITE_BUILD_TESTS=ON && cmake --build build && ctest 
 ```
 
 Requires a C++17 compiler, CMake ≥ 3.18 and Python ≥ 3.10.
+
+The editable install does **not** rebuild C++ automatically: after changing anything in
+`src/`, `include/` or `bindings/`, run `pip install -e ".[test]"` again before `pytest`.
+
+## Try it
+
+What works today: tensors from lists or NumPy, broadcasting `+` and `*`, `@`, `sum`/`mean`,
+and autograd (checked against PyTorch):
+
+```python
+import numpy as np
+import tensorlite as tl
+
+A = tl.Tensor(np.random.randn(3, 4), requires_grad=True)   # float64 -> float32 copy
+B = tl.Tensor(np.random.randn(4, 5), requires_grad=True)
+c = tl.Tensor([0.1, 0.2, 0.3, 0.4, 0.5], requires_grad=True)
+
+loss = (A @ B + c).mean()   # a Linear layer with bias, then a mean "loss" (0-dim tensor)
+loss.backward()
+print(loss)                 # tensor(...)
+print(c.grad)               # ~0.2 each: c[j] is in 3 of the 15 averaged entries, 3/15
+print(A.grad.numpy().shape) # (3, 4)
+```
 
 ## Layout
 

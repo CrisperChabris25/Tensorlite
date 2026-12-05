@@ -44,7 +44,7 @@ def test_broadcast_shapes_matches_numpy(sa, sb):
 @pytest.mark.parametrize("sa,sb", [([2, 3], [2, 4]), ([2, 3], [2]), ([2, 3, 4], [3, 5]), ([4], [3])])
 def test_incompatible_shapes_raise_value_error(sa, sb):
     with pytest.raises(ValueError, match="cannot be broadcast"):
-        tl.Tensor(sa) + tl.Tensor(sb)
+        tl.zeros(sa) + tl.zeros(sb)
 
 
 @pytest.mark.parametrize("src,target", [([3], [2, 3]), ([3, 1], [3, 4]), ([2, 1, 4], [5, 2, 3, 4]), ([1], [2, 2])])
@@ -59,12 +59,12 @@ def test_expand_matches_numpy_broadcast_to(src, target):
 
 def test_expand_bad_target_raises():
     with pytest.raises(ValueError):
-        tl.Tensor([3, 1]).expand([2, 4])
+        tl.zeros([3, 1]).expand([2, 4])
 
 
 def test_add_2x3_plus_4_raises():
     with pytest.raises(ValueError):
-        tl.Tensor([2, 3]) + tl.Tensor([4])
+        tl.zeros([2, 3]) + tl.zeros([4])
 
 
 @pytest.mark.parametrize("sa,sb", CASES, ids=[f"{a}*{b}" for a, b in CASES])

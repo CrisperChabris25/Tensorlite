@@ -44,7 +44,7 @@ def test_matmul_transposed_input_matches_numpy(m, k, n):
 @pytest.mark.parametrize("sa,sb", [([2, 3], [2, 3]), ([3], [3, 2]), ([2, 3, 4], [4, 2])])
 def test_bad_matmul_raises_value_error(sa, sb):
     with pytest.raises(ValueError, match="matmul"):
-        tl.Tensor(sa) @ tl.Tensor(sb)
+        tl.zeros(sa) @ tl.zeros(sb)
 
 
 # --- sum / mean -------------------------------------------------------------------
@@ -83,10 +83,10 @@ def test_sum_of_transposed_view_matches_numpy():
 
 
 def test_reduce_errors():
-    t = tl.Tensor([2, 3])
+    t = tl.zeros([2, 3])
     with pytest.raises(IndexError):
         t.sum(2)
     with pytest.raises(IndexError):
         t.mean(-3)
     with pytest.raises(ValueError):
-        tl.Tensor([0, 3]).mean(0)  # averaging over an empty axis
+        tl.zeros([0, 3]).mean(0)  # averaging over an empty axis

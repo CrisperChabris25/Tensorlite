@@ -13,7 +13,9 @@ license = { text = "MIT" }
 dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
-test = ["pytest>=7"]
+# torch is the reference for gradient tests. CI installs the CPU-only wheel first
+# (pip would otherwise pull CUDA builds on Linux); on macOS the default wheel is CPU.
+test = ["pytest>=7", "numpy>=1.24", "torch"]
 compare = ["torch"]
 
 [tool.scikit-build]
