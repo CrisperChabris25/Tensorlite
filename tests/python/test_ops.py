@@ -65,3 +65,15 @@ def test_expand_bad_target_raises():
 def test_add_2x3_plus_4_raises():
     with pytest.raises(ValueError):
         tl.Tensor([2, 3]) + tl.Tensor([4])
+
+
+@pytest.mark.parametrize("sa,sb", CASES, ids=[f"{a}*{b}" for a, b in CASES])
+def test_mul_matches_numpy(sa, sb):
+    rng = np.random.default_rng(len(sa) * 31 + len(sb))
+    a = rng.standard_normal(sa).astype(np.float32)
+    b = rng.standard_normal(sb).astype(np.float32)
+    out = tl.from_numpy(a) * tl.from_numpy(b)
+    assert out.shape == list((a * b).shape)
+    np.testing.assert_allclose(tl.to_numpy(out), a * b, rtol=1e-6, atol=1e-6)
+    np.testing.assert_allclose(tl.to_numpy(tl.mul(tl.from_numpy(a), tl.from_numpy(b))), a * b,
+                               rtol=1e-6, atol=1e-6)

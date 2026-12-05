@@ -45,10 +45,16 @@ vector<size_t> broadcast_shapes(const vector<size_t>& a, const vector<size_t>& b
   return out;
 }
 
-Tensor add(const Tensor& a, const Tensor& b) {
+namespace {
+
+// THE element-wise loop, shared by add and mul (and sub/div later). `f` is the arithmetic
+// on one pair of floats; it's a template parameter, so the compiler inlines it and the
+// loop is as fast as if the + or * were written in it directly.
+template <typename F>
+Tensor broadcast_binary(const Tensor& a, const Tensor& b, F f) {
   const vector<size_t> out_shape = broadcast_shapes(to_size_t(a.shape), to_size_t(b.shape));
   // Broadcasting happens here and only here: both inputs become views of out's shape
-  // (stride 0 on stretched dims, no data copied). From now on it's a same-shape add.
+  // (stride 0 on stretched dims, no data copied). From now on it's a same-shape loop.
   const Tensor ea = a.expand(out_shape);
   const Tensor eb = b.expand(out_shape);
   Tensor out(to_int64(out_shape));  // fresh, contiguous, row-major
@@ -63,14 +69,26 @@ Tensor add(const Tensor& a, const Tensor& b) {
   // a contiguous output's buffer, so out's flat position is just the counter i.
   const size_t n = out.data().size();
   for (size_t i = 0; i < n; ++i) {
-    po[i] = pa[detail::unchecked_offset(idx, ea.strides)] +
-            pb[detail::unchecked_offset(idx, eb.strides)];
+    po[i] = f(pa[detail::unchecked_offset(idx, ea.strides)],
+              pb[detail::unchecked_offset(idx, eb.strides)]);
     detail::next_index(idx, out.shape);
   }
   return out;
 }
 
+}  // namespace
+
+Tensor add(const Tensor& a, const Tensor& b) {
+  return broadcast_binary(a, b, [](float x, float y) { return x + y; });
+}
+
+Tensor mul(const Tensor& a, const Tensor& b) {
+  return broadcast_binary(a, b, [](float x, float y) { return x * y; });
+}
+
 Tensor operator+(const Tensor& a, const Tensor& b) { return add(a, b); }
+
+Tensor operator*(const Tensor& a, const Tensor& b) { return mul(a, b); }
 
 Tensor matmul(const Tensor& a, const Tensor& b) {
   if (a.shape.size() != 2 || b.shape.size() != 2 || a.shape[1] != b.shape[0]) {

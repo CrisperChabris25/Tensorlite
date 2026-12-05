@@ -26,10 +26,12 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
   - [x] Shared storage (`shared_ptr` + `storage_offset`) so views can share one buffer
   - [x] `broadcast_shapes` (NumPy rules) and `expand()`: a stride-0 view, no copy, matches `np.broadcast_to`
   - [x] `add` / `operator+`: expand both inputs, then one strided odometer loop (non-contiguous inputs OK)
-  - [ ] `sub, mul, div, neg, exp, log, relu`
+  - [x] `mul` / `operator*` (shares add's broadcast loop)
+  - [ ] `sub, div, neg, exp, log, relu`
 - [ ] Python operators (`+ - * /`) bound; results match NumPy on randomized shapes (incl. broadcasting)
   - [x] `+` bound; matches NumPy on 34 shape pairs (22 broadcasting), incompatible shapes raise `ValueError`
-  - [ ] `- * /`
+  - [x] `*` bound; matches NumPy on the same 34 shape pairs
+  - [ ] `- /`
 
 ## 3. Reductions and matmul
 **Learn:** reduction over an axis, keepdim; matrix multiply loop structure.

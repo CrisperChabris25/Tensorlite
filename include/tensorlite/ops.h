@@ -24,11 +24,16 @@ Tensor add(const Tensor& a, const Tensor& b);
 // a + b, same as add(a, b).
 Tensor operator+(const Tensor& a, const Tensor& b);
 
+// Element-wise product with broadcasting (same rules and errors as add).
+Tensor mul(const Tensor& a, const Tensor& b);
+
+// a * b, same as mul(a, b): ELEMENT-WISE, as in NumPy/PyTorch. Matrix product is matmul.
+Tensor operator*(const Tensor& a, const Tensor& b);
+
 // Matrix product of two 2-D tensors: {m,k} @ {k,n} -> a new contiguous {m,n} tensor with
 // out[i][j] = sum_k a[i][k] * b[k][j]. Inputs may be any strided view (e.g. a transpose).
 // Throws std::invalid_argument (naming both shapes) if either input isn't 2-D or the
-// inner dims differ. Deliberately no operator*: * will mean element-wise mul, as in
-// NumPy/PyTorch. (Python gets @ via __matmul__.)
+// inner dims differ. Not operator*: that is element-wise mul. (Python gets @.)
 Tensor matmul(const Tensor& a, const Tensor& b);
 
 }  // namespace tensorlite

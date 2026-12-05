@@ -168,3 +168,13 @@ TEST(Ops, MatmulTransposedView) {
 
   EXPECT_EQ(R.to_vector(), tensorlite::matmul(Ct.contiguous(), B).to_vector());
 }
+
+TEST(Ops, MulBroadcast) {
+  Tensor a = iota({2, 3}, 0.0f);  // [[0,1,2],[3,4,5]]
+  Tensor r({3});
+  r.data() = {10.0f, 20.0f, 30.0f};
+  Tensor c = a * r;                // element-wise, row r scales every row
+  ASSERT_EQ(c.shape, (vector<int64_t>{2, 3}));
+  EXPECT_EQ(c.to_vector(), (vector<float>{0, 20, 60, 30, 80, 150}));
+  EXPECT_THROW(Tensor({2, 3}) * Tensor({4}), invalid_argument);
+}
