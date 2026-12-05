@@ -78,6 +78,10 @@ Tensor Tensor::expand(const vector<size_t>& target) const {
     for (size_t i = 0; i < s.size(); ++i) r += (i ? ", " : "") + to_string(s[i]);
     return r + "]";
   };
+  if (requires_grad()) {
+    throw invalid_argument(string("expand: views of tensors that require grad aren't tracked yet ") +
+                           "(Milestone 4 part 2); use detach() for a plain view");
+  }
   if (target.size() < shape.size()) {
     throw invalid_argument("expand: cannot expand " + shape_str(shape) + " to fewer dims " +
                            shape_str(target));
@@ -85,6 +89,7 @@ Tensor Tensor::expand(const vector<size_t>& target) const {
   // Copying *this copies shape, strides, storage_offset and the shared_ptr. Copying a
   // shared_ptr bumps the reference count; the float buffer itself is NOT copied.
   Tensor view = *this;
+  view.autograd.reset();  // a view is a separate (untracked) tensor, not the same node
   view.shape.assign(target.begin(), target.end());
   view.strides.assign(target.size(), 0);  // missing (left-padded) dims: stride 0
 
@@ -110,7 +115,12 @@ Tensor Tensor::transpose(size_t dim0, size_t dim1) const {
     throw out_of_range("transpose: dims " + to_string(dim0) + ", " + to_string(dim1) +
                        " out of range for a " + to_string(shape.size()) + "-dim tensor");
   }
+  if (requires_grad()) {
+    throw invalid_argument(string("transpose: views of tensors that require grad aren't tracked yet ") +
+                           "(Milestone 4 part 2); use detach() for a plain view");
+  }
   Tensor view = *this;  // shares storage (shared_ptr copy), no floats copied
+  view.autograd.reset();
   swap(view.shape[dim0], view.shape[dim1]);
   swap(view.strides[dim0], view.strides[dim1]);
   return view;
@@ -119,7 +129,11 @@ Tensor Tensor::transpose(size_t dim0, size_t dim1) const {
 bool Tensor::is_contiguous() const { return strides == row_major_strides(shape); }
 
 Tensor Tensor::contiguous() const {
-  if (is_contiguous()) return *this;  // already row-major: a view is enough
+  if (is_contiguous()) return *this;  // already row-major: the same tensor (and node)
+  if (requires_grad()) {
+    throw invalid_argument(string("contiguous: views of tensors that require grad aren't tracked yet ") +
+                           "(Milestone 4 part 2); use detach() for a plain view");
+  }
   Tensor out(shape);                  // fresh storage, row-major strides
   out.data() = to_vector();           // to_vector walks our strides in row-major order
   return out;

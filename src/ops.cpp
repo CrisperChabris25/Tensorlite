@@ -1,6 +1,7 @@
 #include "tensorlite/ops.h"
 
 #include "strided.h"
+#include "tensorlite/autograd.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -55,8 +56,9 @@ Tensor broadcast_binary(const Tensor& a, const Tensor& b, F f) {
   const vector<size_t> out_shape = broadcast_shapes(to_size_t(a.shape), to_size_t(b.shape));
   // Broadcasting happens here and only here: both inputs become views of out's shape
   // (stride 0 on stretched dims, no data copied). From now on it's a same-shape loop.
-  const Tensor ea = a.expand(out_shape);
-  const Tensor eb = b.expand(out_shape);
+  // detach(): the views are internal plumbing, not part of the graph (op records its own).
+  const Tensor ea = a.detach().expand(out_shape);
+  const Tensor eb = b.detach().expand(out_shape);
   Tensor out(to_int64(out_shape));  // fresh, contiguous, row-major
 
   // Each input starts at its own storage_offset inside its (possibly shared) buffer.
@@ -79,11 +81,27 @@ Tensor broadcast_binary(const Tensor& a, const Tensor& b, F f) {
 }  // namespace
 
 Tensor add(const Tensor& a, const Tensor& b) {
-  return broadcast_binary(a, b, [](float x, float y) { return x + y; });
+  Tensor out = broadcast_binary(a, b, [](float x, float y) { return x + y; });
+  if (a.requires_grad() || b.requires_grad()) {
+    // C = A + B: dC/dA = dC/dB = identity, so each input gets G -- summed back down to
+    // its own shape if it was broadcast. Only the shapes are needed, not the values.
+    record_op(out, {a, b}, [sa = a.shape, sb = b.shape](const Tensor& g) {
+      return vector<Tensor>{sum_to(g, sa), sum_to(g, sb)};
+    });
+  }
+  return out;
 }
 
 Tensor mul(const Tensor& a, const Tensor& b) {
-  return broadcast_binary(a, b, [](float x, float y) { return x * y; });
+  Tensor out = broadcast_binary(a, b, [](float x, float y) { return x * y; });
+  if (a.requires_grad() || b.requires_grad()) {
+    // C = A * B: dC/dA = B, dC/dB = A (element-wise), then undo any broadcasting.
+    // Capture detached copies: same storage, no node, so no cycle and no graph-building.
+    record_op(out, {a, b}, [ad = a.detach(), bd = b.detach()](const Tensor& g) {
+      return vector<Tensor>{sum_to(mul(g, bd), ad.shape), sum_to(mul(g, ad), bd.shape)};
+    });
+  }
+  return out;
 }
 
 Tensor operator+(const Tensor& a, const Tensor& b) { return add(a, b); }
@@ -117,6 +135,14 @@ Tensor matmul(const Tensor& a, const Tensor& b) {
       for (size_t k = 0; k < kk; ++k) acc += pa[i * a0 + k * a1] * pb[k * b0 + j * b1];
       po[i * n + j] = acc;  // out is contiguous {m,n}: row stride n, column stride 1
     }
+  }
+  if (a.requires_grad() || b.requires_grad()) {
+    // C = A @ B: dA = G @ B^T ({m,n}@{n,k} = {m,k}), dB = A^T @ G ({k,m}@{m,n} = {k,n}).
+    // transpose() is a stride-swapping view and matmul reads through strides: no copies.
+    // (The engine checks each returned grad has its parent's shape.)
+    record_op(out, {a, b}, [ad = a.detach(), bd = b.detach()](const Tensor& g) {
+      return vector<Tensor>{matmul(g, bd.transpose()), matmul(ad.transpose(), g)};
+    });
   }
   return out;
 }

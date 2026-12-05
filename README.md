@@ -25,7 +25,7 @@ loss.backward()          # gradients computed by tensorlite's own autograd
 | 1. Warm-up: scalar autograd | micrograd-style autograd in pure Python | ⬜ |
 | 2. Tensor core | views (reshape, transpose) via strides, element-wise ops with broadcasting | 🟡 shared storage, `expand`, `to_vector`, `add` with broadcasting |
 | 3. Reductions + matmul | sum/mean/max, naive matmul, checked against NumPy | 🟡 2-D `matmul`, `sum`/`mean` |
-| 4. Autograd | computation graph, `backward()`, finite-difference gradient checks | ⬜ |
+| 4. Autograd | computation graph, `backward()`, finite-difference gradient checks | 🟡 graph + backward for add/mul/matmul/sum/mean, gradchecked in C++ |
 | 5. Training | Linear, ReLU, cross-entropy, SGD, Adam; MNIST to ~98% | ⬜ |
 | 6. Performance | loop order, cache tiling, OpenMP, SIMD; GFLOPS vs NumPy | ⬜ |
 | 7. Write-up | design doc, benchmark charts, results | ⬜ |

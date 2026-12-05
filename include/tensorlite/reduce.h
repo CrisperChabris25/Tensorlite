@@ -6,6 +6,7 @@
 #pragma once
 
 #include <cstddef>
+#include <vector>
 
 #include "tensorlite/tensor.h"
 
@@ -17,6 +18,11 @@ Tensor sum(const Tensor& t);
 // Sum over one axis, dropping it: {2,3} axis 0 -> {3}, axis 1 -> {2}.
 // Throws std::out_of_range if axis >= ndim.
 Tensor sum(const Tensor& t, std::size_t axis);
+
+// Sum over a set of axes (any order, no repeats). keepdim=false drops them; keepdim=true
+// keeps each as size 1 ({2,3} axes {1} -> {2,1}), so the result broadcasts back against t.
+// Throws std::out_of_range for an axis >= ndim, std::invalid_argument for a repeat.
+Tensor sum(const Tensor& t, const std::vector<std::size_t>& axes, bool keepdim);
 
 // Mean over every element -> 0-dim tensor. Throws std::invalid_argument if t is empty.
 Tensor mean(const Tensor& t);

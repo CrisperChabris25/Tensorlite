@@ -38,7 +38,8 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
 - [ ] `sum`, `mean`, `max` over all elements or one axis (`keepdim`)
   - [x] `sum`, `mean`: one axis (dropped) or all elements (0-dim result); one loop over a set of axes
   - [ ] `max`
-  - [ ] `keepdim`
+  - [x] `keepdim` for `sum(t, axes, keepdim)` (used by autograd's `sum_to`)
+  - [ ] `keepdim` for `mean`/`max`
 - [ ] Naive `matmul` for 2-D (and batched 3-D) tensors
   - [x] 2-D, any strides (transposed views work), `@` in Python
   - [ ] batched 3-D
@@ -47,9 +48,11 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
 
 ## 4. Autograd
 **Learn:** reverse-mode autodiff on tensors; gradient of broadcasting (sum over broadcast dims).
-- [ ] Each op records a node with its inputs and a backward function
-- [ ] `backward()` does reverse topological order and accumulates `.grad`
+- [x] Each op records a node with its inputs and a backward function (add, mul, matmul, sum, mean)
+- [x] `backward()` does reverse topological order and accumulates `.grad`
 - [ ] Finite-difference gradient check for every op
+  - [x] add, mul (incl. `x*x`), matmul, sum, mean (full and per-axis), broadcast add, a Linear+sum chain
+  - [ ] views (transpose/expand) as differentiable ops; future ops (sub, div, exp, log, relu, max, ...)
 - [ ] Gradients match PyTorch to ~1e-5 on random graphs
 
 ## 5. Training

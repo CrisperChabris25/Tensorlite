@@ -14,6 +14,8 @@
 
 namespace tensorlite {
 
+struct AutogradMeta;  // defined in autograd.h; a Tensor only holds a pointer to it
+
 class Tensor {
  public:
   // A zero-filled, contiguous tensor of the given shape with its own new storage,
@@ -64,12 +66,43 @@ class Tensor {
   // row-major copy of its elements with its own storage.
   Tensor contiguous() const;
 
+  // ---- autograd (implemented in autograd.cpp) ----
+
+  // Whether gradients flow to this tensor. False unless set on a leaf, or the tensor was
+  // produced by an op with at least one input that requires grad.
+  bool requires_grad() const;
+
+  // Turn gradient tracking on/off for a leaf tensor (one the user created, not an op's
+  // output). Copies made afterwards share the setting. Throws std::invalid_argument on a
+  // non-leaf.
+  void set_requires_grad(bool value);
+
+  // A leaf has no backward function: it was created by the user, not computed by an op.
+  bool is_leaf() const;
+
+  // dL/d(this) accumulated by backward() calls. Only leaves keep a grad (intermediate
+  // grads are freed after each backward). Throws std::runtime_error if there is none yet.
+  Tensor grad() const;
+
+  // Backpropagate from this tensor with seed dL/d(this) = ones (backward()) or `seed`.
+  // Throws std::runtime_error if this doesn't require grad, std::invalid_argument if
+  // the seed's shape differs from this tensor's.
+  void backward();
+  void backward(const Tensor& seed);
+
+  // Same storage, shape and strides, but no autograd node: a plain tensor.
+  Tensor detach() const;
+
   // Declaration order is initialisation order: strides and storage are both computed
   // from shape, so shape must come first.
   std::vector<std::int64_t> shape;
   std::vector<std::size_t> strides;  // in elements; row-major for a fresh tensor: {2,3,4} -> {12,4,1}
   std::shared_ptr<std::vector<float>> storage;
   std::size_t storage_offset = 0;  // where element [0,...,0] sits in storage
+
+  // Null for plain tensors. Shared by every copy of this tensor (a Tensor is passed and
+  // returned by value), so all copies are one node in the graph.
+  std::shared_ptr<AutogradMeta> autograd;
 };
 
 }  // namespace tensorlite
