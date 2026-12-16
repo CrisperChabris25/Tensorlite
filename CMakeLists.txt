@@ -15,9 +15,17 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(tensorlite_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-# ---- Python module (built when pybind11 is available, e.g. via `pip install .`) ----
-find_package(Python COMPONENTS Interpreter Development.Module QUIET)
-find_package(pybind11 CONFIG QUIET)
+# ---- Python module tensorlite._core ----
+# Under pip (scikit-build-core sets SKBUILD) the module is the whole point, so a missing
+# pybind11 is a hard error. A plain C++ build (e.g. CI's ctest step, which has no pybind11)
+# just skips it.
+if(SKBUILD)
+  find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
+  find_package(pybind11 CONFIG REQUIRED)
+else()
+  find_package(Python COMPONENTS Interpreter Development.Module QUIET)
+  find_package(pybind11 CONFIG QUIET)
+endif()
 if(pybind11_FOUND)
   pybind11_add_module(_core bindings/python_bindings.cpp)
   target_link_libraries(_core PRIVATE tensorlite_core)
@@ -26,7 +34,7 @@ endif()
 
 # ---- C++ unit tests (GoogleTest) ----
 option(TENSORLITE_BUILD_TESTS "Build C++ unit tests" OFF)
-if(TENSORLITE_BUILD_TESTS)
+if(TENSORLITE_BUILD_TESTS AND NOT SKBUILD)  # never compile GoogleTest inside pip
   find_package(GTest QUIET)
   if(NOT GTest_FOUND)
     include(FetchContent)

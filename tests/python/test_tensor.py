@@ -9,7 +9,7 @@ SHAPES = [[5], [2, 3], [2, 3, 4], [4, 1, 3], [2, 3, 4, 5]]
 
 def test_shape_size_and_zeros():
     t = tl.zeros([2, 3, 4])
-    assert t.shape == [2, 3, 4]
+    assert t.shape == (2, 3, 4)
     assert t.size() == 24
     assert t.data == [0.0] * 24
 

@@ -14,12 +14,12 @@ from ._core import Tensor, add, broadcast_shapes, matmul, mean, mul, ones, sum, 
 
 __all__ = ["Tensor", "zeros", "ones", "add", "mul", "matmul", "sum", "mean",
            "broadcast_shapes", "from_numpy", "to_numpy"]
-__version__ = "0.0.1"
+__version__ = "0.1.0"
 
 
 def from_numpy(a: np.ndarray) -> Tensor:
     """Copy an array (any dtype, converted to float32) into a new Tensor."""
-    return Tensor(a)
+    return Tensor.from_numpy(a)
 
 
 def to_numpy(t: Tensor) -> np.ndarray:

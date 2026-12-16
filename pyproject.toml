@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "tensorlite"
-version = "0.0.1"
+version = "0.1.0"
 description = "A small deep-learning framework built from scratch: C++ tensor core with autograd and Python bindings."
 readme = "README.md"
 requires-python = ">=3.10"

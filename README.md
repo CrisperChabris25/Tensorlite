@@ -15,7 +15,7 @@ model = tl.nn.Sequential(tl.nn.Linear(784, 128), tl.nn.ReLU(), tl.nn.Linear(128,
 loss = tl.nn.cross_entropy(model(x), y)
 loss.backward()          # gradients computed by tensorlite's own autograd
 ```
-<sub>The API above is the target (Milestone 5: `nn`, losses, optimizers). What works today is in [Try it](#try-it); see the status table.</sub>
+<sub>The API above is the target (Milestone 5: `nn`, losses, optimizers). What works today is in [Python usage](#python-usage); see the status table.</sub>
 
 ## Status
 
@@ -25,7 +25,7 @@ loss.backward()          # gradients computed by tensorlite's own autograd
 | 1. Warm-up: scalar autograd | micrograd-style autograd in pure Python | ⬜ |
 | 2. Tensor core | views (reshape, transpose) via strides, element-wise ops with broadcasting | 🟡 shared storage, `expand`, `to_vector`, `add` with broadcasting |
 | 3. Reductions + matmul | sum/mean/max, naive matmul, checked against NumPy | 🟡 2-D `matmul`, `sum`/`mean` |
-| 4. Autograd | computation graph, `backward()`, finite-difference gradient checks | 🟡 graph + backward for add/mul/matmul/sum/mean; gradchecked in C++, matches PyTorch from Python |
+| 4. Autograd | computation graph, `backward()`, finite-difference gradient checks | 🟡 graph + backward for add/mul/matmul/sum/mean; gradchecked in C++; Python API matches PyTorch (forward + grads) |
 | 5. Training | Linear, ReLU, cross-entropy, SGD, Adam; MNIST to ~98% | ⬜ |
 | 6. Performance | loop order, cache tiling, OpenMP, SIMD; GFLOPS vs NumPy | ⬜ |
 | 7. Write-up | design doc, benchmark charts, results | ⬜ |
@@ -49,25 +49,29 @@ Requires a C++17 compiler, CMake ≥ 3.18 and Python ≥ 3.10.
 The editable install does **not** rebuild C++ automatically: after changing anything in
 `src/`, `include/` or `bindings/`, run `pip install -e ".[test]"` again before `pytest`.
 
-## Try it
+## Python usage
 
-What works today: tensors from lists or NumPy, broadcasting `+` and `*`, `@`, `sum`/`mean`,
-and autograd (checked against PyTorch):
+Build and install (run it again after any C++ change; Python files are picked up live):
+
+```bash
+pip install -e ".[test]"
+```
 
 ```python
-import numpy as np
 import tensorlite as tl
 
-A = tl.Tensor(np.random.randn(3, 4), requires_grad=True)   # float64 -> float32 copy
-B = tl.Tensor(np.random.randn(4, 5), requires_grad=True)
-c = tl.Tensor([0.1, 0.2, 0.3, 0.4, 0.5], requires_grad=True)
-
-loss = (A @ B + c).mean()   # a Linear layer with bias, then a mean "loss" (0-dim tensor)
+A = tl.Tensor([[1., 2.], [3., 4.]], requires_grad=True)
+B = tl.Tensor([[0.5, -1.], [2., 0.]], requires_grad=True)
+loss = (A @ B).sum()     # matmul, then a 0-dim sum
 loss.backward()
-print(loss)                 # tensor(...)
-print(c.grad)               # ~0.2 each: c[j] is in 3 of the 15 averaged entries, 3/15
-print(A.grad.numpy().shape) # (3, 4)
+print(loss)              # tensor(10., requires_grad=True)
+print(A.grad)            # dA = ones @ B^T: every row is B's row sums, [-0.5, 2.]
+print(B.grad.numpy())    # dB = A^T @ ones: rows of 4s and 6s (A's column sums)
 ```
+
+Also available: broadcasting `+` and `*`, `mean`, `sum(axis)`, `transpose()`,
+`Tensor.from_numpy(arr)` / `t.numpy()` (copies), `tl.zeros` / `tl.ones`. Gradients are
+checked against PyTorch in `tests/python/test_vs_pytorch.py`.
 
 ## Layout
 

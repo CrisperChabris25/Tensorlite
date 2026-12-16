@@ -24,7 +24,7 @@ def test_matmul_matches_numpy(m, k, n):
     rng = np.random.default_rng(m * 100 + k * 10 + n)
     a, b = _rand(rng, (m, k)), _rand(rng, (k, n))
     out = tl.from_numpy(a) @ tl.from_numpy(b)
-    assert out.shape == [m, n]
+    assert out.shape == (m, n)
     np.testing.assert_allclose(tl.to_numpy(out), a @ b, rtol=RTOL, atol=ATOL)
     np.testing.assert_allclose(tl.to_numpy(tl.matmul(tl.from_numpy(a), tl.from_numpy(b))), a @ b,
                                rtol=RTOL, atol=ATOL)
@@ -36,7 +36,7 @@ def test_matmul_transposed_input_matches_numpy(m, k, n):
     at = _rand(rng, (k, m))  # stored as {k,m}; we use its transpose, a {m,k} view
     b = _rand(rng, (k, n))
     a_view = tl.from_numpy(at).transpose()
-    assert a_view.shape == [m, k]
+    assert a_view.shape == (m, k)
     out = a_view @ tl.from_numpy(b)
     np.testing.assert_allclose(tl.to_numpy(out), at.T @ b, rtol=RTOL, atol=ATOL)
 
@@ -60,7 +60,7 @@ def test_sum_mean_every_axis_match_numpy(shape):
     for axis in list(range(a.ndim)) + [-1]:
         for name, ours, ref in [("sum", tl.sum(t, axis), a.sum(axis=axis)),
                                 ("mean", t.mean(axis), a.mean(axis=axis))]:
-            assert ours.shape == list(ref.shape), f"{name} axis={axis}"
+            assert ours.shape == ref.shape, f"{name} axis={axis}"
             np.testing.assert_allclose(tl.to_numpy(ours), ref, rtol=RTOL, atol=ATOL,
                                        err_msg=f"{name} axis={axis}")
 
@@ -71,7 +71,7 @@ def test_full_sum_mean_are_0_dim_and_match_numpy(shape):
     a = _rand(rng, shape)
     t = tl.from_numpy(a)
     for ours, ref in [(t.sum(), a.sum()), (tl.mean(t), a.mean())]:
-        assert ours.shape == []  # 0-dim tensor, not a float
+        assert ours.shape == ()  # 0-dim tensor, not a float
         assert ours.at([]) == pytest.approx(float(ref), rel=RTOL, abs=ATOL)
 
 

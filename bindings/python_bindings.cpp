@@ -104,14 +104,25 @@ PYBIND11_MODULE(_core, m) {
            py::arg("data"), py::arg("shape"))
 
       // ---- shape and layout (read-only: assigning shape would break size()) ----
-      .def_readonly("shape", &Tensor::shape)
+      // A tuple, like NumPy's .shape and PyTorch's torch.Size (immutable, hashable).
+      .def_property_readonly("shape",
+                             [](const Tensor& t) {
+                               py::tuple out(t.shape.size());
+                               for (size_t k = 0; k < t.shape.size(); ++k) out[k] = t.shape[k];
+                               return out;
+                             })
       .def_property_readonly("ndim", [](const Tensor& t) { return t.shape.size(); })
       .def_readonly("strides", &Tensor::strides)
       .def_readonly("storage_offset", &Tensor::storage_offset)
       // The logical elements in row-major order (walks strides) as a new Python list.
       .def_property_readonly("data", &Tensor::to_vector)
       .def("size", &Tensor::size)
-      .def("numpy", &to_numpy, "A copy of the elements as a float32 ndarray of this shape.")
+      .def("numpy", &to_numpy,
+           "Return a COPY of the elements as a float32 ndarray of this shape (read through\n"
+           "the strides, so views come out in logical order). Writing to the result does not\n"
+           "change the tensor.")
+      .def_static("from_numpy", [](const py::object& a) { return from_array_like(a, false); },
+                  py::arg("array"), "Copy an array (any dtype, made float32) into a new Tensor.")
 
       // ---- element access ----
       .def("offset", &Tensor::offset, py::arg("index"))
@@ -140,12 +151,9 @@ PYBIND11_MODULE(_core, m) {
       // ---- autograd ----
       .def_property("requires_grad", &Tensor::requires_grad, &Tensor::set_requires_grad)
       .def_property_readonly("is_leaf", &Tensor::is_leaf)
-      // None until backward() reaches this tensor (as in PyTorch), rather than raising.
-      .def_property_readonly("grad",
-                             [](const Tensor& t) -> py::object {
-                               if (!t.autograd || !t.autograd->grad) return py::none();
-                               return py::cast(t.grad());
-                             })
+      // Raises RuntimeError (from C++ grad()) until backward() has reached this tensor.
+      // Note: PyTorch returns None here instead; this API raises so a missing grad is loud.
+      .def_property_readonly("grad", &Tensor::grad)
       // backward() seeds with ones; backward(seed) takes a Tensor or any array-like.
       .def(
           "backward",

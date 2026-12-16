@@ -30,7 +30,7 @@ def test_add_matches_numpy(sa, sb):
     expected = a + b
 
     out = tl.from_numpy(a) + tl.from_numpy(b)  # __add__
-    assert out.shape == list(expected.shape)
+    assert out.shape == expected.shape
     np.testing.assert_allclose(tl.to_numpy(out), expected, rtol=1e-6, atol=1e-6)
     np.testing.assert_allclose(tl.to_numpy(tl.add(tl.from_numpy(a), tl.from_numpy(b))), expected,
                                rtol=1e-6, atol=1e-6)
@@ -52,7 +52,7 @@ def test_expand_matches_numpy_broadcast_to(src, target):
     a = np.arange(np.prod(src), dtype=np.float32).reshape(src)
     ref = np.broadcast_to(a, target)  # NumPy's own zero-stride view
     v = tl.from_numpy(a).expand(target)
-    assert v.shape == target
+    assert v.shape == tuple(target)
     assert v.strides == [s // ref.itemsize for s in ref.strides]  # same strides, incl. the 0s
     np.testing.assert_array_equal(tl.to_numpy(v), ref)
 
@@ -73,7 +73,7 @@ def test_mul_matches_numpy(sa, sb):
     a = rng.standard_normal(sa).astype(np.float32)
     b = rng.standard_normal(sb).astype(np.float32)
     out = tl.from_numpy(a) * tl.from_numpy(b)
-    assert out.shape == list((a * b).shape)
+    assert out.shape == (a * b).shape
     np.testing.assert_allclose(tl.to_numpy(out), a * b, rtol=1e-6, atol=1e-6)
     np.testing.assert_allclose(tl.to_numpy(tl.mul(tl.from_numpy(a), tl.from_numpy(b))), a * b,
                                rtol=1e-6, atol=1e-6)
