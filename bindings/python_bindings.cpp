@@ -16,6 +16,7 @@
 
 #include "tensorlite/autograd.h"
 #include "tensorlite/loss.h"
+#include "tensorlite/optim.h"
 #include "tensorlite/ops.h"
 #include "tensorlite/reduce.h"
 #include "tensorlite/tensor.h"
@@ -153,6 +154,8 @@ PYBIND11_MODULE(_core, m) {
       // ---- autograd ----
       .def_property("requires_grad", &Tensor::requires_grad, &Tensor::set_requires_grad)
       .def_property_readonly("is_leaf", &Tensor::is_leaf)
+      .def_property_readonly("has_grad", &Tensor::has_grad)
+      .def("zero_grad", &Tensor::zero_grad, "Drop the stored grad (back to none).")
       // Raises RuntimeError (from C++ grad()) until backward() has reached this tensor.
       // Note: PyTorch returns None here instead; this API raises so a missing grad is loud.
       .def_property_readonly("grad", &Tensor::grad)
@@ -186,6 +189,11 @@ PYBIND11_MODULE(_core, m) {
   m.def("add", &tensorlite::add, py::arg("a"), py::arg("b"));
   m.def("mul", &tensorlite::mul, py::arg("a"), py::arg("b"));
   m.def("relu", &tensorlite::relu, py::arg("x"));
+  // In-place optimizer kernels (used by tensorlite.optim; build no graph).
+  m.def("_sgd_step_", &tensorlite::sgd_step_, py::arg("param"), py::arg("grad"), py::arg("lr"));
+  m.def("_adam_step_", &tensorlite::adam_step_, py::arg("param"), py::arg("grad"), py::arg("m"),
+        py::arg("v"), py::arg("lr"), py::arg("beta1"), py::arg("beta2"), py::arg("eps"),
+        py::arg("step"));
   m.def("cross_entropy", &tensorlite::cross_entropy, py::arg("logits"), py::arg("targets"));
   m.def("matmul", &tensorlite::matmul, py::arg("a"), py::arg("b"));
   m.def("sum", &sum_py, py::arg("t"), py::arg("axis") = py::none());

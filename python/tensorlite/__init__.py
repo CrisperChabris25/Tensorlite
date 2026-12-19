@@ -13,9 +13,10 @@ import numpy as np
 from ._core import Tensor, add, broadcast_shapes, matmul, mean, mul, ones, relu, sum, zeros
 
 from . import nn  # tl.nn.Linear, tl.nn.ReLU, tl.nn.Sequential
+from . import optim  # tl.optim.SGD, tl.optim.Adam
 
 __all__ = ["Tensor", "zeros", "ones", "add", "mul", "matmul", "relu", "sum", "mean",
-           "broadcast_shapes", "from_numpy", "to_numpy", "nn"]
+           "broadcast_shapes", "from_numpy", "to_numpy", "nn", "optim"]
 __version__ = "0.1.0"
 
 
