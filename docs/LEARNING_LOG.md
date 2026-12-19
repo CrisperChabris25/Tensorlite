@@ -25,3 +25,11 @@ Short, honest entries: what was built, what was learned, what went wrong.
   Linear stores weight as (in, out) because transpose isn't differentiable yet.
 - Went wrong: my expected "0 skipped" was off: the micrograd test skips because Milestone 1
   was never written, not because of torch. Still open.
+
+## 2026-12-19 · Milestone 5, part 2: softmax cross-entropy
+- Built a fused C++ `cross_entropy(logits, targets)` (0-dim mean loss) with log-sum-exp,
+  plus `nn.cross_entropy` / `nn.CrossEntropyLoss`; matches torch on loss, grads and an MLP.
+- Learned: subtracting the row max makes every exponent <= 0 (no overflow) and cancels out
+  exactly; d/dx logsumexp = softmax, so the gradient is softmax - onehot, rows summing to 0.
+- Surprise: at |logits| ~ 1e4 we match torch bit-for-bit, because softmax underflows to an
+  exact one-hot and the loss is one float subtraction. The hard float32 regime is moderate logits.

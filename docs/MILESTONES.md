@@ -64,10 +64,11 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
   - [ ] randomly generated graphs (random op sequences and shapes)
 
 ## 5. Training
-- [ ] `nn.Linear`, `nn.ReLU`, `nn.Sequential`, softmax cross-entropy (numerically stable)
+- [x] `nn.Linear`, `nn.ReLU`, `nn.Sequential`, softmax cross-entropy (numerically stable)
   - [x] `nn.Module`, `nn.Linear` (weight stored (in, out), PyTorch init), `nn.ReLU`, `nn.Sequential`;
         forward and grads match `torch.nn` (Linear alone and a 2-layer MLP)
-  - [ ] softmax cross-entropy
+  - [x] softmax cross-entropy: fused C++ op (log-sum-exp, grad = (softmax - onehot)/N), stable at
+        |logits| ~ 1e4, matches torch at 1e-5; `nn.cross_entropy` / `nn.CrossEntropyLoss`
 - [ ] `optim.SGD`, `optim.Adam`, `zero_grad()`
 - [ ] `examples/train_mnist.py` reaches ~98% test accuracy (record time and hardware)
 
