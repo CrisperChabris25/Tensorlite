@@ -12,8 +12,10 @@ import numpy as np
 
 from ._core import Tensor, add, broadcast_shapes, matmul, mean, mul, ones, relu, sum, zeros
 
+from . import nn  # tl.nn.Linear, tl.nn.ReLU, tl.nn.Sequential
+
 __all__ = ["Tensor", "zeros", "ones", "add", "mul", "matmul", "relu", "sum", "mean",
-           "broadcast_shapes", "from_numpy", "to_numpy"]
+           "broadcast_shapes", "from_numpy", "to_numpy", "nn"]
 __version__ = "0.1.0"
 
 
