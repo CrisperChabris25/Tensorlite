@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "tensorlite/autograd.h"
 #include "tensorlite/ops.h"
 #include "tensorlite/tensor.h"
 
@@ -177,4 +178,28 @@ TEST(Ops, MulBroadcast) {
   ASSERT_EQ(c.shape, (vector<int64_t>{2, 3}));
   EXPECT_EQ(c.to_vector(), (vector<float>{0, 20, 60, 30, 80, 150}));
   EXPECT_THROW(Tensor({2, 3}) * Tensor({4}), invalid_argument);
+}
+
+TEST(Ops, ReluForward) {
+  Tensor x({2, 3});
+  x.data() = {-2, -0.5f, 0, 0.5f, 1, 3};
+  EXPECT_EQ(tensorlite::relu(x).to_vector(), (vector<float>{0, 0, 0, 0.5f, 1, 3}));
+
+  // Non-contiguous: transpose of [[-1,2,-3],[4,-5,6]] is [[-1,4],[2,-5],[-3,6]].
+  Tensor y({2, 3});
+  y.data() = {-1, 2, -3, 4, -5, 6};
+  Tensor r = tensorlite::relu(y.transpose());
+  EXPECT_EQ(r.shape, (vector<int64_t>{3, 2}));
+  EXPECT_EQ(r.to_vector(), (vector<float>{0, 4, 2, 0, 0, 6}));
+}
+
+TEST(Ops, ReluBackwardMask) {
+  Tensor x({5});
+  x.data() = {-2, -0.1f, 0, 0.1f, 2};
+  x.set_requires_grad(true);
+  Tensor seed({5});
+  seed.data() = {10, 20, 30, 40, 50};
+  tensorlite::relu(x).backward(seed);
+  // grad = seed where x > 0; 0 for negatives AND at x == 0 (PyTorch's convention).
+  EXPECT_EQ(x.grad().to_vector(), (vector<float>{0, 0, 0, 40, 50}));
 }

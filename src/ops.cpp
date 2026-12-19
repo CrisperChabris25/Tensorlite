@@ -78,6 +78,22 @@ Tensor broadcast_binary(const Tensor& a, const Tensor& b, F f) {
   return out;
 }
 
+// THE one-input element-wise loop (relu now; neg/exp/log later): out[i] = f(t[i]) for
+// every element, reading t through its strides, writing a fresh contiguous output.
+template <typename F>
+Tensor unary_map(const Tensor& t, F f) {
+  Tensor out(t.shape);
+  const float* pt = t.storage->data() + t.storage_offset;
+  float* po = out.data().data();
+  vector<size_t> idx(t.shape.size(), 0);
+  const size_t n = out.data().size();
+  for (size_t i = 0; i < n; ++i) {
+    po[i] = f(pt[detail::unchecked_offset(idx, t.strides)]);
+    detail::next_index(idx, t.shape);
+  }
+  return out;
+}
+
 }  // namespace
 
 Tensor add(const Tensor& a, const Tensor& b) {
@@ -99,6 +115,19 @@ Tensor mul(const Tensor& a, const Tensor& b) {
     // Capture detached copies: same storage, no node, so no cycle and no graph-building.
     record_op(out, {a, b}, [ad = a.detach(), bd = b.detach()](const Tensor& g) {
       return vector<Tensor>{sum_to(mul(g, bd), ad.shape), sum_to(mul(g, ad), bd.shape)};
+    });
+  }
+  return out;
+}
+
+Tensor relu(const Tensor& x) {
+  Tensor out = unary_map(x, [](float v) { return v > 0.0f ? v : 0.0f; });
+  if (x.requires_grad()) {
+    // d relu/dx = 1 where x > 0, else 0 (0 at the kink x == 0, as in PyTorch).
+    // Capture detached x (never `out`: that would be a shared_ptr cycle).
+    record_op(out, {x}, [xd = x.detach()](const Tensor& g) {
+      const Tensor mask = unary_map(xd, [](float v) { return v > 0.0f ? 1.0f : 0.0f; });
+      return vector<Tensor>{mul(g, mask)};
     });
   }
   return out;

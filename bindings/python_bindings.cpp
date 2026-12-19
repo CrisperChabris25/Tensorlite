@@ -145,6 +145,7 @@ PYBIND11_MODULE(_core, m) {
       .def("__add__", [](const Tensor& a, const Tensor& b) { return a + b; }, py::is_operator())
       .def("__mul__", [](const Tensor& a, const Tensor& b) { return a * b; }, py::is_operator())
       .def("__matmul__", &tensorlite::matmul, py::is_operator())
+      .def("relu", &tensorlite::relu)
       .def("sum", &sum_py, py::arg("axis") = py::none())
       .def("mean", &mean_py, py::arg("axis") = py::none())
 
@@ -183,6 +184,7 @@ PYBIND11_MODULE(_core, m) {
         py::arg("shape"));
   m.def("add", &tensorlite::add, py::arg("a"), py::arg("b"));
   m.def("mul", &tensorlite::mul, py::arg("a"), py::arg("b"));
+  m.def("relu", &tensorlite::relu, py::arg("x"));
   m.def("matmul", &tensorlite::matmul, py::arg("a"), py::arg("b"));
   m.def("sum", &sum_py, py::arg("t"), py::arg("axis") = py::none());
   m.def("mean", &mean_py, py::arg("t"), py::arg("axis") = py::none());

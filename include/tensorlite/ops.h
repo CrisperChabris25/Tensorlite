@@ -30,6 +30,10 @@ Tensor mul(const Tensor& a, const Tensor& b);
 // a * b, same as mul(a, b): ELEMENT-WISE, as in NumPy/PyTorch. Matrix product is matmul.
 Tensor operator*(const Tensor& a, const Tensor& b);
 
+// max(x, 0) element-wise; any strides, fresh contiguous output. Gradient: grad_out where
+// x > 0, else 0 (including at x == 0, matching PyTorch).
+Tensor relu(const Tensor& x);
+
 // Matrix product of two 2-D tensors: {m,k} @ {k,n} -> a new contiguous {m,n} tensor with
 // out[i][j] = sum_k a[i][k] * b[k][j]. Inputs may be any strided view (e.g. a transpose).
 // Throws std::invalid_argument (naming both shapes) if either input isn't 2-D or the

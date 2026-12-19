@@ -10,9 +10,9 @@ Python conveniences (and, later, nn layers and optimizers).
 """
 import numpy as np
 
-from ._core import Tensor, add, broadcast_shapes, matmul, mean, mul, ones, sum, zeros
+from ._core import Tensor, add, broadcast_shapes, matmul, mean, mul, ones, relu, sum, zeros
 
-__all__ = ["Tensor", "zeros", "ones", "add", "mul", "matmul", "sum", "mean",
+__all__ = ["Tensor", "zeros", "ones", "add", "mul", "matmul", "relu", "sum", "mean",
            "broadcast_shapes", "from_numpy", "to_numpy"]
 __version__ = "0.1.0"
 
