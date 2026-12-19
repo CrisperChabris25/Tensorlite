@@ -9,6 +9,7 @@ import math
 import numpy as np
 
 from ._core import Tensor, relu
+from ._core import cross_entropy as _cross_entropy
 
 
 class Module:
@@ -93,3 +94,29 @@ class Sequential(Module):
     def __repr__(self):
         inner = "\n".join(f"  ({i}): {layer!r}" for i, layer in enumerate(self.layers))
         return f"Sequential(\n{inner}\n)"
+
+
+def cross_entropy(logits: Tensor, targets) -> Tensor:
+    """Mean softmax cross-entropy of logits (N, C) against N integer class indices.
+
+    targets: a list of ints or a 1-D integer NumPy array. Returns a 0-dim Tensor.
+    Stable for large logits (log-sum-exp in C++); gradient is (softmax - onehot) / N.
+    """
+    t = np.asarray(targets)
+    if t.ndim != 1 or not (np.issubdtype(t.dtype, np.integer) or t.size == 0):
+        raise TypeError(f"targets must be a 1-D sequence of ints, got shape {t.shape}, "
+                        f"dtype {t.dtype}")
+    return _cross_entropy(logits, t.astype(np.int64).tolist())
+
+
+class CrossEntropyLoss(Module):
+    """Module form of cross_entropy: loss_fn(logits, targets)."""
+
+    def forward(self, logits: Tensor, targets) -> Tensor:
+        return cross_entropy(logits, targets)
+
+    def __call__(self, logits: Tensor, targets) -> Tensor:
+        return self.forward(logits, targets)
+
+    def __repr__(self):
+        return "CrossEntropyLoss()"

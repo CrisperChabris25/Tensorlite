@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "tensorlite/autograd.h"
+#include "tensorlite/loss.h"
 #include "tensorlite/ops.h"
 #include "tensorlite/reduce.h"
 #include "tensorlite/tensor.h"
@@ -185,6 +186,7 @@ PYBIND11_MODULE(_core, m) {
   m.def("add", &tensorlite::add, py::arg("a"), py::arg("b"));
   m.def("mul", &tensorlite::mul, py::arg("a"), py::arg("b"));
   m.def("relu", &tensorlite::relu, py::arg("x"));
+  m.def("cross_entropy", &tensorlite::cross_entropy, py::arg("logits"), py::arg("targets"));
   m.def("matmul", &tensorlite::matmul, py::arg("a"), py::arg("b"));
   m.def("sum", &sum_py, py::arg("t"), py::arg("axis") = py::none());
   m.def("mean", &mean_py, py::arg("t"), py::arg("axis") = py::none());
