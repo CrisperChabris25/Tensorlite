@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 # ---- core C++ library ----
-add_library(tensorlite_core STATIC src/tensor.cpp src/ops.cpp src/reduce.cpp src/autograd.cpp)
+add_library(tensorlite_core STATIC src/tensor.cpp src/ops.cpp src/reduce.cpp src/autograd.cpp src/loss.cpp)
 target_include_directories(tensorlite_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(tensorlite_core PRIVATE -Wall -Wextra -Wpedantic)
@@ -46,7 +46,7 @@ if(TENSORLITE_BUILD_TESTS AND NOT SKBUILD)  # never compile GoogleTest inside pi
     FetchContent_MakeAvailable(googletest)
   endif()
   enable_testing()
-  add_executable(tensorlite_tests tests/cpp/test_tensor.cpp tests/cpp/test_ops.cpp tests/cpp/test_reduce.cpp tests/cpp/test_autograd.cpp)
+  add_executable(tensorlite_tests tests/cpp/test_tensor.cpp tests/cpp/test_ops.cpp tests/cpp/test_reduce.cpp tests/cpp/test_autograd.cpp tests/cpp/test_loss.cpp)
   target_link_libraries(tensorlite_tests PRIVATE tensorlite_core GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(tensorlite_tests)
