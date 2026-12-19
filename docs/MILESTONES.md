@@ -69,7 +69,8 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
         forward and grads match `torch.nn` (Linear alone and a 2-layer MLP)
   - [x] softmax cross-entropy: fused C++ op (log-sum-exp, grad = (softmax - onehot)/N), stable at
         |logits| ~ 1e4, matches torch at 1e-5; `nn.cross_entropy` / `nn.CrossEntropyLoss`
-- [ ] `optim.SGD`, `optim.Adam`, `zero_grad()`
+- [x] `optim.SGD`, `optim.Adam`, `zero_grad()` (in-place C++ kernels, no graph; Adam matches
+      `torch.optim.Adam` at 1e-5 over 5 steps); `examples/train_xor.py` solves XOR on 20/20 test seeds
 - [ ] `examples/train_mnist.py` reaches ~98% test accuracy (record time and hardware)
 
 ## 6. Performance

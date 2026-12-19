@@ -26,10 +26,20 @@ Short, honest entries: what was built, what was learned, what went wrong.
 - Went wrong: my expected "0 skipped" was off: the micrograd test skips because Milestone 1
   was never written, not because of torch. Still open.
 
-## 2026-12-19 · Milestone 5, part 2: softmax cross-entropy
+## 2026-12-18 · Milestone 5, part 2: softmax cross-entropy
 - Built a fused C++ `cross_entropy(logits, targets)` (0-dim mean loss) with log-sum-exp,
   plus `nn.cross_entropy` / `nn.CrossEntropyLoss`; matches torch on loss, grads and an MLP.
 - Learned: subtracting the row max makes every exponent <= 0 (no overflow) and cancels out
   exactly; d/dx logsumexp = softmax, so the gradient is softmax - onehot, rows summing to 0.
 - Surprise: at |logits| ~ 1e4 we match torch bit-for-bit, because softmax underflows to an
   exact one-hot and the loss is one float subtraction. The hard float32 regime is moderate logits.
+
+## 2026-12-18 · Milestone 5, part 3: SGD, Adam, XOR
+- Built `zero_grad`/`has_grad`, in-place C++ `sgd_step_`/`adam_step_` (no graph), and
+  `tl.optim.SGD`/`Adam`; Adam matches torch.optim.Adam over 5 steps; an MLP solves XOR.
+- Learned: updates must be in-place (every handle shares the storage) and outside autograd
+  (an update isn't part of the function being differentiated). Adam's bias correction makes
+  step 1 exactly lr*sign(g).
+- Went wrong: hyperparameters as float32 made 1 - 0.999 off by 1.3e-5 relative; the hand test
+  caught it, fixed by taking them as double like PyTorch. Dead ReLUs are real: XOR with 2
+  hidden units solves only 27/100 seeds, 16 units 100/100.

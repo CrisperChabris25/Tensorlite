@@ -26,7 +26,7 @@ loss.backward()          # gradients computed by tensorlite's own autograd
 | 2. Tensor core | views (reshape, transpose) via strides, element-wise ops with broadcasting | 🟡 shared storage, `expand`, `to_vector`, `add` with broadcasting |
 | 3. Reductions + matmul | sum/mean/max, naive matmul, checked against NumPy | 🟡 2-D `matmul`, `sum`/`mean` |
 | 4. Autograd | computation graph, `backward()`, finite-difference gradient checks | 🟡 graph + backward for add/mul/matmul/sum/mean; gradchecked in C++; Python API matches PyTorch (forward + grads) |
-| 5. Training | Linear, ReLU, cross-entropy, SGD, Adam; MNIST to ~98% | 🟡 `nn.Linear`/`ReLU`/`Sequential`, stable cross-entropy (match torch); optimizers and MNIST next |
+| 5. Training | Linear, ReLU, cross-entropy, SGD, Adam; MNIST to ~98% | 🟡 `nn` layers, stable cross-entropy, SGD/Adam (all match torch); XOR trains; MNIST next |
 | 6. Performance | loop order, cache tiling, OpenMP, SIMD; GFLOPS vs NumPy | ⬜ |
 | 7. Write-up | design doc, benchmark charts, results | ⬜ |
 
@@ -70,7 +70,7 @@ print(B.grad.numpy())    # dB = A^T @ ones: rows of 4s and 6s (A's column sums)
 ```
 
 Also available: broadcasting `+` and `*`, `relu`, `mean`, `sum(axis)`, `transpose()`,
-`tl.nn.Linear` / `tl.nn.ReLU` / `tl.nn.Sequential`, `tl.nn.cross_entropy(logits, targets)`,
+`tl.nn.Linear` / `tl.nn.ReLU` / `tl.nn.Sequential`, `tl.nn.cross_entropy(logits, targets)`, `tl.optim.SGD` / `tl.optim.Adam`,
 `Tensor.from_numpy(arr)` / `t.numpy()` (copies), `tl.zeros` / `tl.ones`. Gradients are
 checked against PyTorch in `tests/python/test_vs_pytorch.py`.
 

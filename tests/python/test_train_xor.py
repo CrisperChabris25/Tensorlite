@@ -1,6 +1,6 @@
 """End to end: examples/train_xor.py solves XOR (loss < 0.05, all 4 right) across seeds.
 
-Not a lucky seed: a 200-seed sweep on 2026-12-20 solved 200/200 within 58 steps (median 25)
+Not a lucky seed: a 200-seed sweep solved 200/200 within 58 steps (median 25)
 with 16 hidden units. Narrow nets do fail from dead ReLUs (2 hidden: 27/100 seeds), which is
 why the model is 16 wide and why this test checks many seeds.
 """
