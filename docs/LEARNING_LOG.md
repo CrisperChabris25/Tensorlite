@@ -16,3 +16,12 @@ Short, honest entries: what was built, what was learned, what went wrong.
   PyTorch disagree on strides; we follow PyTorch (0 dim counts as 1) to keep strides nonzero.
 - Went wrong: ctest and pytest hung in `read()` because ~/Documents syncs to iCloud and
   .venv/build lived inside it; fixed by moving them to `*.nosync` folders behind symlinks.
+
+## 2026-12-18 · Milestone 5, part 1: ReLU and Linear layers
+- Built `relu` in C++ on a new one-input `unary_map` loop (backward = grad * (x > 0)), and
+  `tl.nn` in Python: `Module`, `Linear`, `ReLU`, `Sequential`, all matching `torch.nn`.
+- Learned: relu's Jacobian is diagonal, so its VJP is an element-wise mask; gradient at 0
+  is a convention (0, like PyTorch). Finite differences only work away from the kink.
+  Linear stores weight as (in, out) because transpose isn't differentiable yet.
+- Went wrong: my expected "0 skipped" was off: the micrograd test skips because Milestone 1
+  was never written, not because of torch. Still open.

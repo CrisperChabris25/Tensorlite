@@ -29,7 +29,8 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
   - [x] `broadcast_shapes` (NumPy rules) and `expand()`: a stride-0 view, no copy, matches `np.broadcast_to`
   - [x] `add` / `operator+`: expand both inputs, then one strided odometer loop (non-contiguous inputs OK)
   - [x] `mul` / `operator*` (shares add's broadcast loop)
-  - [ ] `sub, div, neg, exp, log, relu`
+  - [x] `relu` (one-input `unary_map` loop; any strides)
+  - [ ] `sub, div, neg, exp, log`
 - [ ] Python operators (`+ - * /`) bound; results match NumPy on randomized shapes (incl. broadcasting)
   - [x] `+` bound; matches NumPy on 34 shape pairs (22 broadcasting), incompatible shapes raise `ValueError`
   - [x] `*` bound; matches NumPy on the same 34 shape pairs
@@ -54,7 +55,8 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
 - [x] `backward()` does reverse topological order and accumulates `.grad`
 - [ ] Finite-difference gradient check for every op
   - [x] add, mul (incl. `x*x`), matmul, sum, mean (full and per-axis), broadcast add, a Linear+sum chain
-  - [ ] views (transpose/expand) as differentiable ops; future ops (sub, div, exp, log, relu, max, ...)
+  - [x] relu (finite differences away from 0; vs torch.relu)
+  - [ ] views (transpose/expand) as differentiable ops; future ops (sub, div, exp, log, max, ...)
 - [ ] Gradients match PyTorch to ~1e-5 on random graphs
   - [x] Python autograd API: `requires_grad`, `grad` (None until set), `is_leaf`, `backward(seed)`, `detach`
   - [x] Matches PyTorch (rtol=atol=1e-5) on 5 fixed small graphs: matmul, broadcast mul, mean axis/all,
@@ -63,6 +65,9 @@ C++ static library → pybind11 module → Python package; pytest and GoogleTest
 
 ## 5. Training
 - [ ] `nn.Linear`, `nn.ReLU`, `nn.Sequential`, softmax cross-entropy (numerically stable)
+  - [x] `nn.Module`, `nn.Linear` (weight stored (in, out), PyTorch init), `nn.ReLU`, `nn.Sequential`;
+        forward and grads match `torch.nn` (Linear alone and a 2-layer MLP)
+  - [ ] softmax cross-entropy
 - [ ] `optim.SGD`, `optim.Adam`, `zero_grad()`
 - [ ] `examples/train_mnist.py` reaches ~98% test accuracy (record time and hardware)
 
