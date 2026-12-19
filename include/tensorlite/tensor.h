@@ -84,6 +84,13 @@ class Tensor {
   // grads are freed after each backward). Throws std::runtime_error if there is none yet.
   Tensor grad() const;
 
+  // Whether a grad is stored (grad() would succeed).
+  bool has_grad() const;
+
+  // Drop the stored grad, back to "none" (PyTorch's set_to_none=True default). The next
+  // backward() then starts from a fresh grad instead of adding to the old one.
+  void zero_grad();
+
   // Backpropagate from this tensor with seed dL/d(this) = ones (backward()) or `seed`.
   // Throws std::runtime_error if this doesn't require grad, std::invalid_argument if
   // the seed's shape differs from this tensor's.

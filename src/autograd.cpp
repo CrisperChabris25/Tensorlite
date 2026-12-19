@@ -71,6 +71,12 @@ Tensor Tensor::grad() const {
   return *autograd->grad;
 }
 
+bool Tensor::has_grad() const { return autograd && autograd->grad; }
+
+void Tensor::zero_grad() {
+  if (autograd) autograd->grad.reset();
+}
+
 Tensor Tensor::detach() const {
   Tensor t = *this;  // shares storage
   t.autograd.reset();
